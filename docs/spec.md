@@ -1,0 +1,122 @@
+# SPEC · 不变量与验收定义
+
+> 这份文件是"对错"的唯一标准。代码可以改，本文件的每一条都必须有对应测试。
+> 编号一旦发布不复用；删除条目要写 ADR 说明。
+
+## 1. 不变量（I1–I10）
+
+| 编号 | 不变量 | 如何验证 |
+|---|---|---|
+| **I1** | 每个 tick，每台 AGV 至多移动 1 格（或显式声明的 `max_step`） | 属性测试：逐 tick 位移 ≤ max_step |
+| **I2** | 任意 tick，同一格至多 1 台 AGV | 属性测试：每 tick 聚合坐标，重复即失败 |
+| **I3** | 不允许对穿：A→B 与 B→A 不得在同一 tick 同时发生 | 属性测试：检查边集合 |
+| **I4** | 任务状态只能按转移表变化，非法转移必须抛错 | 单测：穷举非法对 |
+| **I5** | 任务终结（DONE/CANCELLED）后，AGV 不得仍持有该任务 | 属性测试：终态任务 `agv_id == null` |
+| **I6** | 进入某格的 tick 必须落在该格预约窗口内，且不与他人重叠 | 单测 + 属性测试：预约表与轨迹比对 |
+| **I7** | 同一 run 内 `deadlock_count` 必须为 0 | 场景测试 + 1000 组属性测试 |
+| **I8** | 电量单调递减（除充电），≤阈值必须去充电且不再接单 | 单测：边界 19/20/21 |
+| **I9** | 同 scenario + seed 重放，trace 哈希一致 | 金标测试：两次运行哈希相等 |
+| **I10** | run 结束时，所有任务 ∈ {DONE, CANCELLED}，无 PENDING/RUNNING 悬挂 | 场景测试：结束态断言 |
+
+## 2. 任务状态机（8 态）
+
+```
+PENDING(0) → TO_PICK(1) → PICKING(2) → TO_DROP(3) → DROPPING(4) → RETURNING(5) → DONE(6)
+    │            │             │             │             │             │
+    └────────────┴─────────────┴─────────────┴─────────────┴─────────────┴→ CANCELLED(7)
+```
+
+合法迁移：
+
+| from | to |
+|---|---|
+| 0 | 1, 7 |
+| 1 | 2, 7 |
+| 2 | 3, 7 |
+| 3 | 4, 7 |
+| 4 | 5, 7 |
+| 5 | 6, 7 |
+| 6, 7 | —（终态） |
+
+任何其他迁移：抛 `IllegalTransition`，并计入 `invalid_transition_count`（应恒为 0）。
+
+## 3. AGV 状态（4 态）
+
+`IDLE(0)` / `RUNNING(1)` / `CHARGING(2)` / `FAULT(3)`
+
+- IDLE 才能接单；
+- 电量 ≤ `low_battery`(20) 时不得接单，且必须进入 CHARGING；
+- CHARGING 到 100 转 IDLE；
+- FAULT 由注入产生，修复后回 IDLE。
+
+## 4. 布局校验（A1–A6）
+
+| 编号 | 检查 | 失败示例 |
+|---|---|---|
+| **A1** | 从任意月台出发，所有可行驶格有向可达 | 单向环缺出口 |
+| **A2** | 非停车/充电格，出度 ≥2（除非显式标记 dead_end） | 单格死胡同 |
+| **A3** | 每条巷道口至少 1 个非环缓冲格 | 车流直接灌进环 |
+| **A4** | 每个月台至少 1 个等待位 | 门口排队到环上 |
+| **A5** | 环内方向自洽（不允许同一格双向成环） | 对头 |
+| **A6** | 车队密度 ≤30%，环并发 ≤60% | 24 车挤 40 格 |
+
+校验器在**保存布局时**执行；不过不许入库。
+
+## 5. 指标口径
+
+```
+makespan      = max(done_tick) - min(created_tick)          # 任务级
+throughput    = done_count / max(makespan, 1)
+avg_wait      = mean(start_tick - created_tick)             # 仅 DONE
+p95_wait      = percentile(wait_list, 95)
+empty_rate    = empty_steps / max(total_steps, 1)
+utilization   = busy_ticks / max(total_ticks, 1)            # 按车平均
+deadlock_count= wait-for 图成环事件的累计次数
+tick_p99      = percentile(tick_compute_ms, 99)
+```
+
+约束：`makespan` 只用 tick 计，不用墙钟；`cancelled` 单独计数并断言 0。
+
+## 6. Trace 事件（回放与断言的最小集）
+
+```json
+{"seq": 1, "tick": 1, "type": "AGV_MOVED", "agv": 3, "from": [2,3], "to": [2,2]}
+{"seq": 2, "tick": 1, "type": "TASK_STATUS", "task": 17, "from": 1, "to": 2}
+{"seq": 3, "tick": 1, "type": "WAIT", "agv": 3, "reason": "door_busy", "cell": [2,2]}
+{"seq": 4, "tick": 1, "type": "CHARGE", "agv": 5, "battery": 19}
+{"seq": 5, "tick": 1, "type": "TICK_END", "ms": 3}
+```
+
+规则：
+
+- `seq` 单调递增；`tick` 单调不减；
+- trace 头部含 `scenario_hash`、`layout_hash`、`seed`；
+- 哈希 = 对规范化后的 JSON 行做 SHA-256；I9 以此为准。
+
+## 7. 场景定义（Scenario）
+
+| 字段 | 说明 |
+|---|---|
+| `layout` | 布局 YAML 路径或内联 |
+| `fleet` | 车辆数、初始位置、电量、速度 |
+| `tasks` | 生成器（wave/uniform/burst）或显式列表 |
+| `seed` | 随机种子（所有随机必须来自它） |
+| `max_tick` | 上限，超时判 FAIL |
+| `expect` | 可选断言（完成率、makespan 上界） |
+
+## 8. 验收门槛（按里程碑）
+
+| 里程碑 | 必须全过 |
+|---|---|
+| M1 | I9 哈希一致；1000 随机布局 0 崩溃 |
+| M2 | 48 单完成率 ≥90%；单场景 <2s；I1–I3 全过 |
+| M3 | I7 全过；等待比 M2 ↓≥30% |
+| M4 | makespan 比 M2 ↓≥20%；3 次极差 <5% |
+| M5 | 网页指标 = CLI 指标（误差 0） |
+| M6 | CI 含 3 场景冒烟 + 一条命令出表 |
+
+## 9. 非目标（明确不承诺）
+
+- 不承诺最优解；只承诺"可解释、可复现、可对比"；
+- 不承诺真实硬件时延；
+- 不承诺多仓/多租户。

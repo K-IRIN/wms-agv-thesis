@@ -1,0 +1,68 @@
+# REVIEW · M0 文档审阅（待拍板）
+
+> 目的：M0 的验收之一是"spec 能被外人读懂并挑出问题"。这里只列**会影响实现或验收**的歧义，
+> 不直接改 spec；拍板后再回写 [spec.md](spec.md) / [PLAN.md](PLAN.md)。
+
+## P0 · 会让 I9 直接失败
+
+### R1. `TICK_END.ms` 是墙钟，进了 trace 就破坏哈希
+
+- 位置：`spec.md` §6 示例 `{"type": "TICK_END", "ms": 3}`；§6 又规定"哈希 = 对规范化后的 JSON 行做 SHA-256"。
+- 问题：`ms` 每次运行都不同，同 scenario + seed 的 trace 哈希必然不同，I9 永远过不了。
+- 建议：trace 只保留确定性字段；`TICK_END.ms` 移到独立的 metrics 文件（或哈希前显式剔除该字段）。
+  哈希覆盖范围要写进 spec，不能留给实现猜。
+
+## P1 · 口径冲突或定义缺失（M1/M2 前必须定）
+
+### R2. 等待分位到底是 p95 还是 p99
+
+- `README.md` 目标写"p99"；`PLAN.md` §7 与 `spec.md` §5 写 `p95_wait`；`run_metric` 列名也是 `p95_wait_ms`。
+- 建议：统一为 p95_wait + p99_tick 两个不同指标，README 改掉"p99"的歧义写法。
+
+### R3. DONE 在 RETURNING 之后，makespan 是否包含回程
+
+- 状态机 `DROPPING → RETURNING → DONE`，而 `makespan = max(done_tick) - min(created_tick)`。
+- 问题：若 DONE 在回程之后，makespan 把"回停车位"算进任务完成时间；这通常不是 WMS 的口径。
+- 建议二选一：
+  - A. DONE 放在 `DROPPING` 之后（投递完成即完成），`RETURNING` 只是 AGV 状态；
+  - B. 保留现状态机，但明确 makespan 用 `drop_tick`，不用 `done_tick`。
+
+### R4. A2/A3/A4 的术语在布局 DSL 里不存在
+
+- A2 的 `dead_end` 标记、A3 的"巷道口/非环缓冲格"、A4 的"等待位"都没有出现在 `PLAN.md` §6 的 YAML 示例里。
+- 另外 A2 要求"非停车/充电格出度 ≥2"，单向环上的普通格可能天然出度 1，会被误杀。
+- 建议：先定 `Cell.kind` 枚举与 `dead_end` 字段，再写校验器；A2 的例外清单写全。
+
+### R5. A6 的"车队密度 / 环并发"没有可计算定义
+
+- "密度 ≤30%" 的分母是什么（可行驶格？环格？）；"环并发 ≤60%" 是"同 tick 在环上的车数 / 环容量"？
+- 建议：给出公式与取整方式，否则 24 车 40 格这种阈值无法复现。
+
+## P2 · 影响 M1 实现边界
+
+### R6. 内核零 IO，但 M1 要"YAML→图"
+
+- `PLAN.md` §6 说"内核只读 JSON"，M1 又说"YAML→图"；谁解析 YAML 没写。
+- 建议：kernel 只接收已解析的 `LayoutSpec`（纯对象）；YAML/JSON 的读取放在 CLI / app。
+  否则 kernel 一旦依赖 SnakeYAML + 文件读取，零 IO 就名存实亡。
+
+### R7. I1 的 `max_step` 没有配置入口
+
+- `spec.md` I1 允许"显式声明的 max_step"，但 Layout/Scenario 都没有这个字段。
+- 建议：写进 `Scenario.fleet` 或全局常量（第一版直接固定 1，删掉"显式声明"）。
+
+### R8. I8 的电量模型未定义
+
+- 每 tick 掉电还是每移动掉电？充电速率？`low_battery=20` 是字段还是常量？
+- 建议：先定 `battery -= move_cost`（每移动 1 格）与 `charge_rate`，再写边界测试 19/20/21。
+
+### R9. M3/M4 的"比 M2 基线"不可复现
+
+- "平均等待比 M2 ↓≥30%""makespan 比 M2 ↓≥20%"没有固定基线 commit、scenario、seed。
+- 建议：基线写成 `baseline/M2@<commit>` + 场景 + seed，并把数字写进 README；否则每次对比都换基准。
+
+## P3 · 小问题，随手可定
+
+- **R10**：`deadlock_count` 是"每 tick 成环计数"还是"每次新环计数"？I7 要恒 0，得有判定口径。
+- **R11**：`spec.md` §5 说 cancelled "断言 0"，但状态机允许 CANCELLED；是 bench 场景禁止取消，还是取消场景单独跑？
+- **R12**：空场景 / 单任务时 `makespan` 的分母与 `throughput` 的边界没写。
