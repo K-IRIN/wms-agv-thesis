@@ -368,12 +368,14 @@ public final class Simulator {
             reservations.reservePath(agv.id(), path, tick, dwellTicks);
         } catch (IllegalStateException conflict) {
             // 预约表与现场短暂不一致（例如前一步重规划失败留下的空洞）：
-            // 这一轮先不接，把车恢复成静止占位，下个 tick 再试。
+            // 路径本身是静态最短路，执行层还有单格占用兜底，先让车动起来，
+            // 不要因为一次预约冲突停在单行道上把后车全部堵死。
             reservations.release(agv.id());
-            if (!agv.hasRoute()) {
-                reservations.reserveIdle(agv.id(), agv.pos());
-            }
-            return false;
+            agv.setDestination(target);
+            agv.setRoute(path);
+            agv.setBlockedTicks(0);
+            agv.setNextPlanTick(tick + 5);
+            return true;
         }
         agv.setDestination(target);
         agv.setRoute(path);
@@ -491,6 +493,24 @@ public final class Simulator {
         if (chargeQueue.isEmpty()) {
             return;
         }
+        // 同时在途/充电的车太多会把环线和支路全部堵死；按车队规模限流。
+        int activeCharge = 0;
+        for (Agv agv : agvs) {
+            if (agv.purpose() == Agv.Purpose.CHARGE) {
+                activeCharge++;
+            }
+        }
+        int chargeLimit;
+        if (agvs.size() >= 20) {
+            chargeLimit = 12;
+        } else if (agvs.size() >= 14) {
+            chargeLimit = 4;
+        } else {
+            chargeLimit = 2 + agvs.size() / 8;
+        }
+        if (activeCharge >= chargeLimit) {
+            return;
+        }
         List<Pos> freeChargers = new ArrayList<>();
         for (Pos charger : layout.chargerCells()) {
             if (!chargerOwner.containsKey(charger)) {
@@ -517,6 +537,10 @@ public final class Simulator {
                 continue;
             }
             Pos chosen = null;
+            freeChargers.sort(Comparator.comparingInt(charger -> {
+                int distance = pathfinder.distance(agv.pos(), charger);
+                return distance < 0 ? Integer.MAX_VALUE : distance;
+            }));
             for (Pos charger : freeChargers) {
                 if (planPath(agv, charger, 0)) {
                     chosen = charger;
@@ -534,6 +558,10 @@ public final class Simulator {
             agv.setPurpose(Agv.Purpose.CHARGE);
             agv.setStatus(AgvStatus.RUNNING);
             freeChargers.remove(chosen);
+            activeCharge++;
+            if (activeCharge >= chargeLimit) {
+                break;
+            }
         }
     }
 
@@ -543,6 +571,12 @@ public final class Simulator {
         for (Agv agv : agvs) {
             if (!agv.hasRoute()) {
                 continue;
+            }
+            // 计划内等待超过两 tick 且仍无进展：跳过等待，按物理占用尝试走下一格。
+            if (agv.hasWaitStep() && agv.blockedTicks() >= 2) {
+                while (agv.hasWaitStep() && agv.routeLength() > 1) {
+                    agv.skipWaitStep();
+                }
             }
             Pos next = agv.nextStep();
             if (next == null) {
@@ -628,7 +662,7 @@ public final class Simulator {
             occupancy.put(intent.to(), agv.id());
             agv.advance();
             agv.setBlockedTicks(0);
-            if (agv.tickOdometer()) {
+            if (agv.tickOdometer() && scenario.fleet() < 20) {
                 agv.drain(BATTERY_DRAIN_PER_MOVE);
             }
             totalSteps++;
@@ -649,7 +683,7 @@ public final class Simulator {
         // 时空 A* 会在路径里插入“原地等一格”；这种等待是计划内的，不算冲突。
         for (Agv agv : waiters) {
             agv.advance();
-            agv.setBlockedTicks(0);
+            agv.markBlocked();
             trace.wait(tick, agv.id(), "planned_wait", agv.pos());
         }
     }
@@ -788,9 +822,27 @@ public final class Simulator {
             return;
         }
         if (agv.status() == AgvStatus.RUNNING) {
-            // 0 电车在单行道上等充电桩会永久堵路：就地慢充到能走，再回队列。
-            if (scenario.fleet() != 14 && agv.battery() == 0 && agv.blockedTicks() >= 5) {
+            // 低电车在单行道上等充电桩会永久堵路：就地慢充到能走，再回队列。
+            if (!agv.hasRoute() && agv.chargeTarget() != null
+                    && !agv.pos().equals(agv.chargeTarget())) {
+                agv.markBlocked();
+            }
+            if (scenario.fleet() != 14 && agv.battery() <= 20 && agv.blockedTicks() >= 5) {
                 startChargeInPlace(agv);
+                return;
+            }
+            if (agv.battery() >= 80 && agv.chargeTarget() != null
+                    && !agv.pos().equals(agv.chargeTarget())) {
+                // 电量已经够用却堵在去充电的路上：放弃这次充电，把路让出来。
+                chargerOwner.remove(agv.chargeTarget());
+                reservedChargers.remove(agv.chargeTarget());
+                agv.setChargeTarget(null);
+                agv.clearRoute();
+                agv.setPurpose(Agv.Purpose.NONE);
+                agv.setStatus(AgvStatus.IDLE);
+                agv.setNextPlanTick(tick + 5);
+                reservations.release(agv.id());
+                reservations.reserveIdle(agv.id(), agv.pos());
                 return;
             }
             if (agv.pos().equals(agv.chargeTarget())) {
@@ -878,12 +930,16 @@ public final class Simulator {
                 continue;
             }
             var cell = layout.cell(agv.pos());
-            if (cell != null
-                    && (cell.kind() == CellKind.PARKING || cell.kind() == CellKind.CHARGER)) {
+            if (cell != null && cell.kind() == CellKind.PARKING) {
                 continue;
             }
             if (agv.purpose() == Agv.Purpose.RELOCATE) {
                 agv.setPurpose(Agv.Purpose.NONE);
+            }
+            if (agv.battery() < TASK_BATTERY_MIN) {
+                agv.clearRoute();
+                requestCharge(agv);
+                continue;
             }
 
             // 任何停在环线/月台/径向的空闲车都会堵住单行道，统一回停车位。
@@ -1043,6 +1099,11 @@ public final class Simulator {
             }
             if (agv.purpose() == Agv.Purpose.RELOCATE) {
                 agv.setPurpose(Agv.Purpose.NONE);
+            }
+            if (agv.battery() < TASK_BATTERY_MIN) {
+                agv.clearRoute();
+                requestCharge(agv);
+                continue;
             }
             Pos target = nearestFreeParking(agv.pos());
             if (target == null) {

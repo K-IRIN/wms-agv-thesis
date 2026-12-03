@@ -49,13 +49,13 @@ wms-agv-thesis/
 
 健康检查：`http://127.0.0.1:8080/api/health`。
 
-> 当前 P2（M2 规划器）与 M3 交通恢复已跑通：L1/L2/M2/L3 分别 48/96/48/144 单全部完成，
-> `deadlock_count=0`，同 seed 两次 trace 哈希一致。L3 依赖 14 车专用的租约让行与紧急清障，
-> 见下方“已知问题”。
+> 当前 P2（规划+交通）与 P3 电量/充电首版已跑通：L1/L2/L3/M2 分别 48/96/144/48 单全部完成，
+> `deadlock_count=0`，同 seed 两次 trace 哈希一致。充电桩在左右两条独立支路上，每桩带队列格；
+> 24 车的 M2 只验证规划、不扣电。
 > 若 Gradle 报 `native-platform.dll` 加载失败，把 `GRADLE_USER_HOME` 指到本目录内再试：
 > `set GRADLE_USER_HOME=%CD%\.tmp\gradle-home`。
 
-## 仿真（P1 + M2 + M3）
+## 仿真（P1 + P2 + P3）
 
 ```bat
 :: 内置预设，直接跑（L1/L2/L3/M2）
@@ -64,25 +64,30 @@ wms-agv-thesis/
 :: 从 YAML 跑（与预设同哈希）
 .\gradlew.bat :sim:run --args="--scenario scenarios\M2.yaml --seed 42 --out runs/M2-yaml"
 
+:: 多 seed 批量（不写 trace，只汇总）
+.\gradlew.bat :sim:run --args="--preset L1 --seed 1 --seeds 1000 --max-tick 30000"
+
 :: 重新生成场景 YAML
 .\gradlew.bat :sim:run --args="--emit-presets scenarios"
 ```
 
 每次运行写两个文件：`trace.jsonl`（逐 tick 事件，哈希可复现）与 `metrics.json`
-（完成数、makespan、p95 等待、死锁、冲突等待等）。当前结果：
-L1 48/48（497 ticks）、L2 96/96（1049 ticks）、M2 24 车 48/48（511 ticks，约 2 s）、
-L3 14 车 144/144（1621 ticks），`deadlock_count=0`，同 seed 哈希一致。
+（完成数、makespan、p95 等待、死锁、冲突等待等）。当前结果（seed 42）：
+L1 48/48（576 ticks）、L2 96/96（2866 ticks）、L3 14 车 144/144（2326 ticks）、
+M2 24 车 48/48（511 ticks），`deadlock_count=0`，同 seed 哈希一致。
 
-**已知问题**：M3 的租约让行与紧急清障只对 `fleet == 14` 生效，用于解决 L3 的收尾死锁；
-6/10/24 车仍走 M2 的逐台回停车位逻辑。12 个 seed 的对比显示 M3 没有降低轻载等待，
-“平均等待 ↓30%”的验收目标未达成；1000 场景批量验证也还没做。
+**已知边界**：P3 的充电队列把 L2/L3 的 p95 等待从 87/111 拉到 711/426 tick，代价已记录；
+P3 只覆盖电量与充电，批量分配、动态重分配、故障注入仍未做；M2 的 24 车场景不扣电。
+多 seed 回归：L1 200/200、L3 30/30 全过，L2 99/100（seed 14 停在 95/96），M2 20 个 seed
+都能完成 48/48，但其中 6 个记录到瞬时 wait-for 环（`deadlock_count=1`）；1000 场景尚未完成。
+`--seeds 1000` 目前跑的是 L1；L2/L3 的多 seed 批量仍建议用脚本循环。
 
 ## 现在该做什么
 
 1. R1–R4 已拍板并回写（见 [docs/REVIEW-M0.md](docs/REVIEW-M0.md) 的“已拍板”）。
 2. 开题报告按用户决定**不写**，跳过。
-3. M2/M3 已跑通；下一步补 M3 测试与文档、把“14 车专用”逻辑推广到其他车队，
-   或进入 M4 调度（时间窗代价、批量匹配、A/B harness）。
+3. P3 电量/充电首版已跑通；下一步补 1000 场景批量、L2 10 车/60 任务门槛，再做批量分配、
+   动态重分配与故障注入，然后进入 P4 系统壳。
 
 ## 边界（论文里要写清楚）
 

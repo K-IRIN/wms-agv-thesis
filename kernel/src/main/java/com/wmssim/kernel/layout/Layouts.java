@@ -121,8 +121,8 @@ public final class Layouts {
             builder.edge(dockX, 0, dockX, 1);
         }
 
-        // 停车/充电车道 y=H-1：入口在右，向西；停车位靠左，充电桩靠右并各有一条
-        // 与下方外环直连的边。这样从月台出口（右上）下来就能就近充电，不必横穿整条车道。
+        // 停车/充电车道 y=H-1：入口在右，向西；停车位靠左。充电桩不再挤在这条
+        // 单行道上，而是分散到左右两侧的独立充电支路（每个桩自带排队位）。
         for (int x = 1; x <= width - 2; x++) {
             builder.floor(x, height - 1, true, false, false);
         }
@@ -143,17 +143,21 @@ public final class Layouts {
             builder.edge(parkingX, height - 1, parkingX, height - 2);
         }
 
-        int chargerCount = switch (fleet) {
-            case 6 -> 2;
-            case 10 -> 4;
-            case 14 -> 6;
-            default -> Math.max(2, fleet / 4);
-        };
-        for (int i = 0; i < chargerCount; i++) {
-            int chargerX = width - 3 - i;
-            builder.cell(chargerX, height - 1, CellKind.CHARGER, false, true, false);
-            builder.edge(chargerX, height - 2, chargerX, height - 1);
-            builder.edge(chargerX, height - 1, chargerX, height - 2);
+        // 左右独立充电支路：每个桩一个排队位，进/出都只占本格，不会互相堵死。
+        // 左支路：环(1,y-1) -> 队列(0,y-1) -> 充电(0,y) -> 环(1,y)
+        // 右支路：环(W-2,y-1) -> 队列(W-1,y-1) -> 充电(W-1,y) -> 环(W-2,y)
+        for (int y = 3; y <= height - 4; y += 2) {
+            builder.floor(0, y - 1, true, false, false);
+            builder.cell(0, y, CellKind.CHARGER, false, true, false);
+            builder.edge(1, y - 1, 0, y - 1);
+            builder.edge(0, y - 1, 0, y);
+            builder.edge(0, y, 1, y);
+
+            builder.floor(width - 1, y - 1, true, false, false);
+            builder.cell(width - 1, y, CellKind.CHARGER, false, true, false);
+            builder.edge(width - 2, y - 1, width - 1, y - 1);
+            builder.edge(width - 1, y - 1, width - 1, y);
+            builder.edge(width - 1, y, width - 2, y);
         }
 
         return new LayoutSpec(name, width, height,

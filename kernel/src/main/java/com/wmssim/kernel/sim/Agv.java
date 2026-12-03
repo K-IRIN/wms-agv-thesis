@@ -162,6 +162,18 @@ public final class Agv {
         return route.peekFirst();
     }
 
+    /** 路线首格就是当前格：表示 A* 插入的“原地等一格”。 */
+    public boolean hasWaitStep() {
+        return !route.isEmpty() && route.peekFirst().equals(pos);
+    }
+
+    /** 收尾卡死时跳过计划内等待，直接尝试下一格真实移动。 */
+    public void skipWaitStep() {
+        if (route.size() > 1) {
+            route.pollFirst();
+        }
+    }
+
     public void advance() {
         route.pollFirst();
     }

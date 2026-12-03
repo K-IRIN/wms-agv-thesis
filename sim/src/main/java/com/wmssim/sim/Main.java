@@ -63,6 +63,10 @@ public final class Main {
         }
 
         Layout layout = LayoutCompiler.compile(scenario.layout(), scenario.fleet());
+        if (options.containsKey("seeds")) {
+            runSeeds(layout, scenario, Integer.parseInt(options.get("seeds")));
+            return;
+        }
         Simulator simulator = new Simulator(layout, scenario, System::nanoTime);
         RunResult result = simulator.run();
 
@@ -98,6 +102,37 @@ public final class Main {
                 }
             }
             System.err.println("  pending=" + pending);
+            System.exit(3);
+        }
+    }
+
+    private static void runSeeds(Layout layout, Scenario base, int count) {
+        int baseSeed = base.seed();
+        int failed = 0;
+        long totalTicks = 0;
+        double totalP95 = 0;
+        long startNanos = System.nanoTime();
+        for (int i = 0; i < count; i++) {
+            int seed = baseSeed + i;
+            Scenario scenario = new Scenario(base.name(), base.layout(), base.fleet(), base.battery(),
+                    seed, base.maxTick(), base.taskTotal(), base.generator());
+            Simulator simulator = new Simulator(layout, scenario, System::nanoTime);
+            RunResult result = simulator.run();
+            int total = simulator.tasks().size();
+            if (result.metrics().completed != total || result.metrics().deadlockCount > 0) {
+                failed++;
+                System.err.printf("seed=%d FAILED completed=%d/%d ticks=%d deadlock=%d%n",
+                        seed, result.metrics().completed, total, result.metrics().ticks,
+                        result.metrics().deadlockCount);
+            }
+            totalTicks += result.metrics().ticks;
+            totalP95 += result.metrics().p95Wait;
+        }
+        double wallSeconds = (System.nanoTime() - startNanos) / 1e9;
+        System.out.printf(Locale.ROOT,
+                "seeds=%d failed=%d avg_ticks=%.1f avg_p95_wait=%.1f wall=%.1fs%n",
+                count, failed, (double) totalTicks / count, totalP95 / count, wallSeconds);
+        if (failed > 0) {
             System.exit(3);
         }
     }
