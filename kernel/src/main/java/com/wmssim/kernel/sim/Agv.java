@@ -27,6 +27,8 @@ public final class Agv {
     private Pos destination;
     private int blockedTicks;
     private int nextPlanTick;
+    /** 每移动两格扣 1% 电；用里程计保持“同 seed 同轨迹”。 */
+    private int odometer;
     private final Deque<Pos> route = new ArrayDeque<>();
 
     public Agv(int id, Pos start, int battery) {
@@ -57,6 +59,12 @@ public final class Agv {
 
     public void drain(int amount) {
         setBattery(battery - amount);
+    }
+
+    /** 记录一次移动；每两次移动返回 true，表示本格应扣 1% 电。 */
+    public boolean tickOdometer() {
+        odometer++;
+        return odometer % 2 == 0;
     }
 
     public AgvStatus status() {

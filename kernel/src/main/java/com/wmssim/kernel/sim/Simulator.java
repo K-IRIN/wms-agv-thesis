@@ -8,8 +8,10 @@ import com.wmssim.kernel.model.Pos;
 import com.wmssim.kernel.plan.BfsPathfinder;
 import com.wmssim.kernel.plan.SpaceTimeAStar;
 import com.wmssim.kernel.traffic.ReservationTable;
+import java.util.ArrayDeque;
 import java.util.ArrayList;
 import java.util.Comparator;
+import java.util.Deque;
 import java.util.HashMap;
 import java.util.HashSet;
 import java.util.List;
@@ -46,11 +48,10 @@ public final class Simulator {
     public static final int REPLAN_AFTER_BLOCKED = 2;
     /** 单次 A* 最多展开状态数。 */
     public static final int MAX_EXPANSIONS = 10_000;
-    /**
-     * P1 只验证布局/移动/trace，电量消耗暂设为 0；M3 接入充电后改为 1。
-     * 这样 P1 场景不会被“充电桩排队”干扰，充电逻辑本身已在代码里。
-     */
-    public static final int BATTERY_DRAIN_PER_MOVE = 0;
+    /** 每移动一格消耗的电量；P3 打开电量模型后固定为 1。 */
+    public static final int BATTERY_DRAIN_PER_MOVE = 1;
+    /** 低于这个电量不再接新任务；比低电阈值多留一点，避免刚接单就没电。 */
+    public static final int TASK_BATTERY_MIN = 30;
 
     private final Layout layout;
     private final Scenario scenario;
@@ -65,6 +66,10 @@ public final class Simulator {
     private final Map<Integer, Task> taskById = new HashMap<>();
     private final Map<Pos, Integer> occupancy = new HashMap<>();
     private final Set<Pos> reservedChargers = new HashSet<>();
+    /** 低电车的逻辑充电队列：车留在原地/停车位等，轮到了才去充电桩。 */
+    private final Deque<Integer> chargeQueue = new ArrayDeque<>();
+    private final Set<Integer> chargeQueued = new HashSet<>();
+    private final Map<Pos, Integer> chargerOwner = new HashMap<>();
     private final List<Integer> waitSamples = new ArrayList<>();
     private final List<Long> tickNanos = new ArrayList<>();
 
@@ -171,7 +176,7 @@ public final class Simulator {
             if (tick - lastProgress > STALL_LIMIT) {
                 // 不是 wait-for 环，而是“谁都不动”的活锁；M3 先做一次紧急清障，
                 // 把停在任务端点/单行环上的空闲车挪开，再继续观察。
-                if (scenario.fleet() == 14 && emergencyClears < 100 && emergencyClear()) {
+                if (emergencyClears < 100 && emergencyClear()) {
                     emergencyClears++;
                     lastProgress = tick;
                     continue;
@@ -193,6 +198,7 @@ public final class Simulator {
         moveAll();
         handleWork();
         relocateIdle();
+        dispatchCharging();
         replanBlocked();
         boolean cycle = hasWaitCycle();
         if (cycle && !cycleLastTick) {
@@ -246,27 +252,50 @@ public final class Simulator {
             if (agv.status() != AgvStatus.IDLE || agv.hasRoute()) {
                 continue;
             }
-            if (agv.battery() <= LOW_BATTERY) {
-                assignCharge(agv);
+            if (chargeQueued.contains(agv.id())) {
+                if (agv.battery() >= CHARGE_TO) {
+                    chargeQueued.remove(agv.id());
+                    chargeQueue.remove(agv.id());
+                } else {
+                    continue;
+                }
+            }
+            if (agv.battery() < TASK_BATTERY_MIN) {
+                requestCharge(agv);
                 continue;
             }
 
             List<Candidate> candidates = new ArrayList<>();
+            boolean assigned = false;
             for (Task task : pending) {
                 if (task.status() != TaskStatus.PENDING) {
                     continue;
                 }
                 List<Pos> path = pathfinder.path(agv.pos(), task.pick());
-                if (path != null) {
-                    candidates.add(new Candidate(task, path.size() - 1));
+                if (path == null) {
+                    continue;
                 }
+                List<Pos> afterPick = pathfinder.path(task.pick(), task.drop());
+                if (afterPick == null) {
+                    continue;
+                }
+                int need = (path.size() - 1 + afterPick.size() - 1) / 2
+                        + PICK_TICKS + DROP_TICKS + 5;
+                if (agv.battery() < need) {
+                    continue;
+                }
+                candidates.add(new Candidate(task, path.size() - 1));
             }
             candidates.sort(Comparator.comparingInt(Candidate::distance)
                     .thenComparingInt(candidate -> candidate.task().id()));
             for (Candidate candidate : candidates) {
                 if (tryAssign(agv, candidate.task())) {
+                    assigned = true;
                     break;
                 }
+            }
+            if (!assigned && agv.battery() < CHARGE_TO) {
+                requestCharge(agv);
             }
         }
     }
@@ -445,43 +474,65 @@ public final class Simulator {
         };
     }
 
-    private void assignCharge(Agv agv) {
-        Pos best = null;
-        int bestDistance = Integer.MAX_VALUE;
+    /** 低电车进入逻辑充电队列；车先不挪，等充电桩空出来再走。 */
+    private void requestCharge(Agv agv) {
+        if (chargeQueued.contains(agv.id()) || agv.purpose() == Agv.Purpose.CHARGE) {
+            return;
+        }
+        chargeQueued.add(agv.id());
+        chargeQueue.addLast(agv.id());
+        chargeWaitTicks++;
+        trace.wait(tick, agv.id(), "charge_queued", agv.pos());
+    }
+
+    /** 给空闲充电桩派车；一次只派能规划出路径的车，避免半路占道。 */
+    private void dispatchCharging() {
+        if (chargeQueue.isEmpty()) {
+            return;
+        }
+        List<Pos> freeChargers = new ArrayList<>();
         for (Pos charger : layout.chargerCells()) {
-            if (reservedChargers.contains(charger) || occupancy.containsKey(charger)) {
-                continue;
-            }
-            List<Pos> path = pathfinder.path(agv.pos(), charger);
-        if (path == null) {
-                continue;
-            }
-            int distance = path.size() - 1;
-            if (distance < bestDistance) {
-                best = charger;
-                bestDistance = distance;
+            if (!chargerOwner.containsKey(charger)) {
+                freeChargers.add(charger);
             }
         }
-        if (best == null) {
-            chargeWaitTicks++;
-            trace.wait(tick, agv.id(), "charger_busy", agv.pos());
+        if (freeChargers.isEmpty()) {
             return;
         }
-        if (!planPath(agv, best, 0)) {
-            chargeWaitTicks++;
-            trace.wait(tick, agv.id(), "charger_blocked", agv.pos());
-            return;
-        }
-        reservedChargers.add(best);
-        agv.setChargeTarget(best);
-        agv.setPurpose(Agv.Purpose.CHARGE);
-        agv.setStatus(AgvStatus.RUNNING);
-        if (agv.pos().equals(best)) {
-            agv.clearRoute();
-            agv.setStatus(AgvStatus.CHARGING);
-            reservations.release(agv.id());
-            reservations.reserveIdle(agv.id(), agv.pos());
-            trace.charge(tick, agv.id(), agv.battery());
+        int attempts = chargeQueue.size();
+        for (int i = 0; i < attempts && !freeChargers.isEmpty(); i++) {
+            Integer id = chargeQueue.pollFirst();
+            if (id == null) {
+                return;
+            }
+            Agv agv = agvs.get(id);
+            if (agv.status() == AgvStatus.CHARGING
+                    || agv.purpose() == Agv.Purpose.CHARGE) {
+                chargeQueued.remove(id);
+                continue;
+            }
+            if (agv.status() != AgvStatus.IDLE) {
+                chargeQueue.addLast(id);
+                continue;
+            }
+            Pos chosen = null;
+            for (Pos charger : freeChargers) {
+                if (planPath(agv, charger, 0)) {
+                    chosen = charger;
+                    break;
+                }
+            }
+            if (chosen == null) {
+                chargeQueue.addLast(id);
+                continue;
+            }
+            chargeQueued.remove(id);
+            chargerOwner.put(chosen, id);
+            reservedChargers.add(chosen);
+            agv.setChargeTarget(chosen);
+            agv.setPurpose(Agv.Purpose.CHARGE);
+            agv.setStatus(AgvStatus.RUNNING);
+            freeChargers.remove(chosen);
         }
     }
 
@@ -576,7 +627,9 @@ public final class Simulator {
             occupancy.put(intent.to(), agv.id());
             agv.advance();
             agv.setBlockedTicks(0);
-            agv.drain(BATTERY_DRAIN_PER_MOVE);
+            if (agv.tickOdometer()) {
+                agv.drain(BATTERY_DRAIN_PER_MOVE);
+            }
             totalSteps++;
             if (agv.loaded()) {
                 busySteps++;
@@ -715,11 +768,31 @@ public final class Simulator {
     }
 
     private void handleChargeWork(Agv agv) {
-        if (agv.status() == AgvStatus.RUNNING && agv.pos().equals(agv.chargeTarget())) {
-            agv.setStatus(AgvStatus.CHARGING);
-            reservations.release(agv.id());
-            reservations.reserveIdle(agv.id(), agv.pos());
-            trace.charge(tick, agv.id(), agv.battery());
+        if (agv.purpose() != Agv.Purpose.CHARGE) {
+            return;
+        }
+        if (agv.status() == AgvStatus.RUNNING) {
+            if (agv.pos().equals(agv.chargeTarget())) {
+                agv.setStatus(AgvStatus.CHARGING);
+                agv.clearRoute();
+                reservations.release(agv.id());
+                reservations.reserveIdle(agv.id(), agv.pos());
+                trace.charge(tick, agv.id(), agv.battery());
+                return;
+            }
+            if (!agv.hasRoute() && tick >= agv.nextPlanTick()) {
+                if (!planPath(agv, agv.chargeTarget(), 0)) {
+                    // 去充电桩的路暂时被堵死：退回逻辑队列，别在路中间干等。
+                    chargerOwner.remove(agv.chargeTarget());
+                    reservedChargers.remove(agv.chargeTarget());
+                    agv.setPurpose(Agv.Purpose.NONE);
+                    agv.setStatus(AgvStatus.IDLE);
+                    agv.setNextPlanTick(tick + 5);
+                    requestCharge(agv);
+                } else {
+                    agv.setNextPlanTick(tick + 5);
+                }
+            }
             return;
         }
         if (agv.status() != AgvStatus.CHARGING) {
@@ -728,9 +801,15 @@ public final class Simulator {
         agv.setBattery(agv.battery() + CHARGE_PER_TICK);
         chargeWaitTicks++;
         if (agv.battery() >= CHARGE_TO) {
-            reservedChargers.remove(agv.pos());
+            Pos charger = agv.chargeTarget();
+            if (charger != null) {
+                chargerOwner.remove(charger);
+                reservedChargers.remove(charger);
+            }
             reservations.release(agv.id());
             reservations.reserveIdle(agv.id(), agv.pos());
+            chargeQueued.remove(agv.id());
+            chargeQueue.remove(agv.id());
             agv.resetTask();
             agv.setStatus(AgvStatus.IDLE);
             trace.chargeDone(tick, agv.id(), agv.battery());
@@ -938,8 +1017,7 @@ public final class Simulator {
                 continue;
             }
             Cell cell = layout.cell(agv.pos());
-            if (cell != null
-                    && (cell.kind() == CellKind.PARKING || cell.kind() == CellKind.CHARGER)) {
+            if (cell != null && cell.kind() == CellKind.PARKING) {
                 continue;
             }
             if (agv.purpose() == Agv.Purpose.RELOCATE) {
