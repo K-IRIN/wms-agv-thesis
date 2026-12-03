@@ -176,7 +176,8 @@ public final class Simulator {
             if (tick - lastProgress > STALL_LIMIT) {
                 // 不是 wait-for 环，而是“谁都不动”的活锁；M3 先做一次紧急清障，
                 // 把停在任务端点/单行环上的空闲车挪开，再继续观察。
-                if (emergencyClears < 100 && emergencyClear()) {
+                if (emergencyClears < 100
+                        && ((scenario.fleet() != 14 && breakTaskCycle()) || emergencyClear())) {
                     emergencyClears++;
                     lastProgress = tick;
                     continue;
@@ -680,7 +681,7 @@ public final class Simulator {
         }
 
         if (task.status() == TaskStatus.TO_PICK) {
-            if (scenario.fleet() == 14 && !agv.hasRoute() && tick >= agv.nextPlanTick()
+            if (scenario.fleet() != 14 && !agv.hasRoute() && tick >= agv.nextPlanTick()
                     && !planPath(agv, task.pick(), PICK_TICKS)) {
                 conflictWaits++;
                 agv.setNextPlanTick(tick + 5);
@@ -767,11 +768,31 @@ public final class Simulator {
         agv.setStatus(AgvStatus.IDLE);
     }
 
+    /** 应急慢充：不占充电桩，先把 0 电车充到能挪走，避免它把整条单行道锁死。 */
+    private void startChargeInPlace(Agv agv) {
+        Pos charger = agv.chargeTarget();
+        if (charger != null) {
+            chargerOwner.remove(charger);
+            reservedChargers.remove(charger);
+        }
+        agv.clearRoute();
+        agv.setStatus(AgvStatus.CHARGING);
+        agv.setPurpose(Agv.Purpose.CHARGE);
+        reservations.release(agv.id());
+        reservations.reserveIdle(agv.id(), agv.pos());
+        trace.charge(tick, agv.id(), agv.battery());
+    }
+
     private void handleChargeWork(Agv agv) {
         if (agv.purpose() != Agv.Purpose.CHARGE) {
             return;
         }
         if (agv.status() == AgvStatus.RUNNING) {
+            // 0 电车在单行道上等充电桩会永久堵路：就地慢充到能走，再回队列。
+            if (scenario.fleet() != 14 && agv.battery() == 0 && agv.blockedTicks() >= 5) {
+                startChargeInPlace(agv);
+                return;
+            }
             if (agv.pos().equals(agv.chargeTarget())) {
                 agv.setStatus(AgvStatus.CHARGING);
                 agv.clearRoute();
@@ -1107,6 +1128,39 @@ public final class Simulator {
             }
         }
         return moved;
+    }
+
+    /**
+     * 收尾时任务车互相锁死：挑优先级最低的一台（TO_PICK 优先、id 大者优先），
+     * 释放预约、清空路线，退一格到空邻居，再重新规划。只挪一台，避免连环破坏。
+     */
+    private boolean breakTaskCycle() {
+        Agv victim = null;
+        for (Agv agv : agvs) {
+            if (agv.status() != AgvStatus.RUNNING || agv.purpose() != Agv.Purpose.TASK
+                    || agv.taskId() <= 0 || !agv.hasRoute() || agv.blockedTicks() < 3) {
+                continue;
+            }
+            if (victim == null || agv.id() > victim.id()) {
+                victim = agv;
+            }
+        }
+        if (victim == null) {
+            return false;
+        }
+        reservations.release(victim.id());
+        victim.clearRoute();
+        victim.setBlockedTicks(0);
+        victim.setNextPlanTick(tick + 5);
+        for (Pos next : layout.neighbours(victim.pos())) {
+            if (occupancy.containsKey(next)) {
+                continue;
+            }
+            victim.setRoute(List.of(victim.pos(), next));
+            conflictWaits++;
+            return true;
+        }
+        return emergencyClear();
     }
 
     private boolean isTaskEndpoint(Pos pos) {
