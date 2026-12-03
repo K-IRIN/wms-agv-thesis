@@ -50,7 +50,7 @@ wms-agv-thesis/
 ## 现在该做什么
 
 1. 先定 [docs/REVIEW-M0.md](docs/REVIEW-M0.md) 的 **R1–R4**（trace 哈希、p95、DONE 位置、布局 DSL 字段）。
-2. 写开题报告：按 [docs/THESIS.md](docs/THESIS.md) 第 13 节的 7 段结构。
+2. 开题报告按用户决定**不写**，跳过。
 3. 进 P1：布局模型 + A1–A6 + tick + AGV 运动 + trace，先把 L1–L3 跑起来。
 
 ## 边界（论文里要写清楚）
