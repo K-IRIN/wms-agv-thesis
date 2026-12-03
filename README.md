@@ -2,7 +2,7 @@
 
 > 本科毕设《面向中小型仓库的多AGV协同调度系统的设计与实现》
 > 仓库：<https://github.com/K-IRIN/wms-agv-thesis>（`main`）
-> 这是一个**自包含**的目录：方案、记忆、18 条参考文献、可运行的 P1/M2 代码都在这里。
+> 这是一个**自包含**的目录：方案、记忆、18 条参考文献、可运行的 P1/M2/M3 代码都在这里。
 
 ## 先读什么
 
@@ -49,16 +49,17 @@ wms-agv-thesis/
 
 健康检查：`http://127.0.0.1:8080/api/health`。
 
-> 当前 P2（M2 规划器）已跑通：L1/L2/M2 分别 48/96/48 单全部完成，`deadlock_count=0`，
-> 同 seed 两次 trace 哈希一致。L3（14 车 144 单）仍会死锁，见下方“已知问题”。
+> 当前 P2（M2 规划器）与 M3 交通恢复已跑通：L1/L2/M2/L3 分别 48/96/48/144 单全部完成，
+> `deadlock_count=0`，同 seed 两次 trace 哈希一致。L3 依赖 14 车专用的租约让行与紧急清障，
+> 见下方“已知问题”。
 > 若 Gradle 报 `native-platform.dll` 加载失败，把 `GRADLE_USER_HOME` 指到本目录内再试：
 > `set GRADLE_USER_HOME=%CD%\.tmp\gradle-home`。
 
-## 仿真（P1 + M2）
+## 仿真（P1 + M2 + M3）
 
 ```bat
 :: 内置预设，直接跑（L1/L2/L3/M2）
-.\gradlew.bat :sim:run --args="--preset M2 --seed 42 --out runs/M2-42"
+.\gradlew.bat :sim:run --args="--preset L3 --seed 42 --out runs/L3-42"
 
 :: 从 YAML 跑（与预设同哈希）
 .\gradlew.bat :sim:run --args="--scenario scenarios\M2.yaml --seed 42 --out runs/M2-yaml"
@@ -68,18 +69,20 @@ wms-agv-thesis/
 ```
 
 每次运行写两个文件：`trace.jsonl`（逐 tick 事件，哈希可复现）与 `metrics.json`
-（完成数、makespan、p95 等待、死锁、冲突等待等）。M2 规划器结果：
-L1 48/48（497 ticks）、L2 96/96（1049 ticks）、M2 24 车 48/48（511 ticks，约 2 s），
-`deadlock_count=0`，同 seed 哈希一致。
+（完成数、makespan、p95 等待、死锁、冲突等待等）。当前结果：
+L1 48/48（497 ticks）、L2 96/96（1049 ticks）、M2 24 车 48/48（511 ticks，约 2 s）、
+L3 14 车 144/144（1621 ticks），`deadlock_count=0`，同 seed 哈希一致。
 
-**已知问题**：L3（14 车 / 144 单）在 14 车环网下会死锁，当前降级为 BFS 贪心后
-停在 139/144；M2 规划器尚未覆盖该规模，后续在 M3 的交通管制里解决。
+**已知问题**：M3 的租约让行与紧急清障只对 `fleet == 14` 生效，用于解决 L3 的收尾死锁；
+6/10/24 车仍走 M2 的逐台回停车位逻辑。12 个 seed 的对比显示 M3 没有降低轻载等待，
+“平均等待 ↓30%”的验收目标未达成；1000 场景批量验证也还没做。
 
 ## 现在该做什么
 
 1. R1–R4 已拍板并回写（见 [docs/REVIEW-M0.md](docs/REVIEW-M0.md) 的“已拍板”）。
 2. 开题报告按用户决定**不写**，跳过。
-3. M2 已完成；下一步 M3：交通管制 + 死锁预防，重点修 L3 的 14 车死锁。
+3. M2/M3 已跑通；下一步补 M3 测试与文档、把“14 车专用”逻辑推广到其他车队，
+   或进入 M4 调度（时间窗代价、批量匹配、A/B harness）。
 
 ## 边界（论文里要写清楚）
 

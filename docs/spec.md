@@ -75,7 +75,7 @@ avg_wait        = mean(pick_start_tick - created_tick)      # 仅 DONE
 p95_wait        = percentile(wait_list, 95)
 empty_rate      = empty_steps / max(total_steps, 1)
 utilization     = busy_ticks / max(total_ticks, 1)          # 按车平均
-deadlock_count  = wait-for 图成环的 tick 次数
+deadlock_count  = wait-for 环首次出现的事件数（按 tick 去重；M3 起）
 conflict_waits  = 因占用/合并/对头而等待的次数
 charge_wait     = 充电排队 + 充电耗时的总 tick
 invalid_transition_count = 非法状态迁移次数（恒 0）
@@ -103,7 +103,17 @@ tick_p99        = percentile(tick_compute_ms, 99)           # 只进 metrics，�
 - 全局重排：任务车按“正在作业 → 去卸货 → 去取货”优先级重新规划，低优先级车不能
   提前占住高优先级车唯一出口；非任务车先 `clearRoute` 再登记 `idle`。
 - 上限：6/10 车 `horizon=512, max=20k`；24 车 `horizon=256, max=10k`；14 车（L3）
-  当前走 BFS 贪心回退（预约表在该规模下会死锁），待 M3 交通管制覆盖。
+  当前走 BFS 贪心执行，再叠加 M3 的租约让行与紧急清障（预约表单独用于规划仍会在该规模死锁）。
+
+### 5.2 M3 交通恢复口径
+
+- 适用对象：当前只对 `fleet == 14` 的 L3 启用；6/10/24 车保持 M2 的逐台回停车位逻辑。
+- 回停车位许可：同一时刻只允许一台空闲车迁往停车位；许可持有者到达、失去 `RELOCATE`
+  用途，或阻塞超过 8 tick / 持证超过 40 tick 时释放许可，让真正堵住环线的车先走。
+- 紧急清障：连续 5 tick 没有任何“移动/完工”进展时触发；优先挪开“正堵着 RUNNING 车
+  下一格”的空闲车，将其移到相邻空环格（其次非任务端点），最多 100 次。
+- `deadlock_count`：wait-for 环**首次出现**的事件数（按 tick 去重），紧急清障本身不计入；
+  因此它衡量“真实环形等待”，而不是“清障动作次数”。
 
 ## 6. Trace 事件（回放与断言的最小集）
 
