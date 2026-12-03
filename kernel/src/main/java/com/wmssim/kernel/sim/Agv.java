@@ -24,6 +24,9 @@ public final class Agv {
     private boolean loaded;
     private int workTicks;
     private Pos chargeTarget;
+    private Pos destination;
+    private int blockedTicks;
+    private int nextPlanTick;
     private final Deque<Pos> route = new ArrayDeque<>();
 
     public Agv(int id, Pos start, int battery) {
@@ -110,6 +113,34 @@ public final class Agv {
         this.chargeTarget = chargeTarget;
     }
 
+    public Pos destination() {
+        return destination;
+    }
+
+    public void setDestination(Pos destination) {
+        this.destination = destination;
+    }
+
+    public int blockedTicks() {
+        return blockedTicks;
+    }
+
+    public void setBlockedTicks(int blockedTicks) {
+        this.blockedTicks = blockedTicks;
+    }
+
+    public void markBlocked() {
+        blockedTicks++;
+    }
+
+    public int nextPlanTick() {
+        return nextPlanTick;
+    }
+
+    public void setNextPlanTick(int nextPlanTick) {
+        this.nextPlanTick = nextPlanTick;
+    }
+
     public void setRoute(List<Pos> path) {
         route.clear();
         if (path != null) {
@@ -148,6 +179,9 @@ public final class Agv {
         loaded = false;
         workTicks = 0;
         purpose = Purpose.NONE;
+        destination = null;
+        blockedTicks = 0;
+        nextPlanTick = 0;
         clearRoute();
     }
 }

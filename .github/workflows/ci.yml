@@ -31,6 +31,9 @@ jobs:
       - name: Sim smoke (L1 must complete with deadlock_count=0)
         run: ./gradlew :sim:run --args="--preset L1 --seed 42 --out runs/ci-L1" --no-daemon
 
+      - name: M2 smoke (24 vehicles / 48 tasks must complete)
+        run: ./gradlew :sim:run --args="--preset M2 --seed 42 --out runs/ci-M2" --no-daemon
+
       - name: Smoke start
         run: |
           ./gradlew :app:installDist --no-daemon

@@ -20,7 +20,7 @@ import java.util.Map;
  * P1 命令行入口。
  *
  * <pre>
- *   --preset L1 --seed 42 --max-tick 30000 --out runs/L1-42
+ *   --preset L1|L2|L3|M2 --seed 42 --max-tick 30000 --out runs/L1-42
  *   --scenario scenarios/L1.yaml --validate-only
  *   --emit-presets scenarios
  * </pre>
@@ -152,6 +152,7 @@ public final class Main {
             case "L1" -> 48;
             case "L2" -> 96;
             case "L3" -> 144;
+            case "M2" -> 48;
             default -> throw new IllegalArgumentException("未知内置布局: " + name);
         };
         return new Scenario(key, Layouts.byName(key), fleet, 100, 42, 30_000, taskTotal, "wave");
@@ -159,7 +160,7 @@ public final class Main {
 
     private static void emitPresets(Path directory) throws IOException {
         Files.createDirectories(directory);
-        for (String name : List.of("L1", "L2", "L3")) {
+        for (String name : List.of("L1", "L2", "L3", "M2")) {
             Scenario scenario = preset(name);
             Path file = directory.resolve(name + ".yaml");
             Files.writeString(file, YamlWriter.toYaml(scenario));

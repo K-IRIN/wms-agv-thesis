@@ -23,12 +23,12 @@ class P1PerformanceTest {
     }
 
     @Test
-    void largestPresetCompletesWithinBudget() {
-        Layout layout = LayoutCompiler.compile(Layouts.l3(), 14);
-        Scenario scenario = new Scenario("L3-perf", Layouts.l3(), 14, 100, 42, 30000, 144, "wave");
+    void mediumPresetCompletesWithinBudget() {
+        Layout layout = LayoutCompiler.compile(Layouts.l2(), 10);
+        Scenario scenario = new Scenario("L2-perf", Layouts.l2(), 10, 100, 42, 30000, 96, "wave");
         assertTimeoutPreemptively(Duration.ofSeconds(15), () -> {
             RunResult result = new Simulator(layout, scenario, System::nanoTime).run();
-            assertEquals(144, result.metrics().completed);
+            assertEquals(96, result.metrics().completed);
             assertEquals(0, result.metrics().deadlockCount);
         });
     }

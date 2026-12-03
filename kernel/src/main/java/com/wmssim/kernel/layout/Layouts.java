@@ -41,6 +41,16 @@ public final class Layouts {
         return build("L3", 40, 20, 14);
     }
 
+    /**
+     * M2 验收布局：与 L3 同尺寸，但 24 台车。
+     *
+     * <p>24 车 / 48 单是 THESIS §8.1 的 M2 验收门槛；停车位扩到 24 个，
+     * 充电桩按 {@code fleet / 4} 取 6 个，避免与停车位重叠。</p>
+     */
+    public static LayoutSpec m2() {
+        return build("M2", 40, 20, 24);
+    }
+
     public static LayoutSpec build(String name, int width, int height, int fleet) {
         Builder builder = new Builder();
 
@@ -123,14 +133,21 @@ public final class Layouts {
         builder.edge(1, height - 1, 1, height - 2);
 
         for (int i = 0; i < fleet; i++) {
-            builder.cell(8 + i, height - 1, CellKind.PARKING, false, false, false);
+            int parkingX = 8 + i;
+            if (parkingX > width - 2) {
+                break;
+            }
+            builder.cell(parkingX, height - 1, CellKind.PARKING, false, false, false);
+            // 每个停车位独立直连下方外环，避免“最里面那台不出来，外面的全堵死”。
+            builder.edge(parkingX, height - 2, parkingX, height - 1);
+            builder.edge(parkingX, height - 1, parkingX, height - 2);
         }
 
         int chargerCount = switch (fleet) {
             case 6 -> 2;
             case 10 -> 4;
             case 14 -> 6;
-            default -> Math.max(2, fleet / 3);
+            default -> Math.max(2, fleet / 4);
         };
         for (int i = 0; i < chargerCount; i++) {
             int chargerX = width - 3 - i;
@@ -185,6 +202,7 @@ public final class Layouts {
             case "L1" -> l1();
             case "L2" -> l2();
             case "L3" -> l3();
+            case "M2" -> m2();
             default -> throw new IllegalArgumentException("未知内置布局: " + name);
         };
     }
@@ -195,6 +213,7 @@ public final class Layouts {
             case "L1" -> 6;
             case "L2" -> 10;
             case "L3" -> 14;
+            case "M2" -> 24;
             default -> throw new IllegalArgumentException("未知内置布局: " + name);
         };
     }

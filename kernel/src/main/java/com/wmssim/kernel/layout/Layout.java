@@ -27,6 +27,7 @@ public final class Layout {
     private final List<Pos> chargerCells;
     private final List<Pos> parkingCells;
     private final List<Pos> rackCells;
+    private final Map<Pos, Integer> index;
 
     Layout(LayoutSpec spec, String hash) {
         this.spec = spec;
@@ -62,6 +63,11 @@ public final class Layout {
                 .map(Cell::pos)
                 .sorted(Pos.ORDER)
                 .toList();
+        Map<Pos, Integer> idx = new LinkedHashMap<>();
+        for (int i = 0; i < drivableCells.size(); i++) {
+            idx.put(drivableCells.get(i), i);
+        }
+        this.index = Map.copyOf(idx);
         this.ringCells = byKind(CellKind.RING);
         this.dockCells = byKind(CellKind.DOCK);
         this.chargerCells = byKind(CellKind.CHARGER);
@@ -154,6 +160,12 @@ public final class Layout {
 
     public int countDrivable() {
         return drivableCells.size();
+    }
+
+    /** 可行驶格在稳定索引中的编号；不可行驶格返回 -1。 */
+    public int indexOf(Pos pos) {
+        Integer value = index.get(pos);
+        return value == null ? -1 : value;
     }
 
     public int countRing() {

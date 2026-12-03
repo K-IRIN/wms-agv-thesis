@@ -1,0 +1,945 @@
+name: M2
+width: 40
+height: 20
+fleet:  { count: 24, battery: 100 }
+tasks:  { generator: wave, total: 48 }
+max_tick: 30000
+seed: 42
+cells:
+  - { x: 1, y: 1, kind: ring }
+  - { x: 2, y: 1, kind: ring }
+  - { x: 3, y: 1, kind: ring }
+  - { x: 4, y: 1, kind: ring }
+  - { x: 5, y: 1, kind: ring }
+  - { x: 6, y: 1, kind: ring }
+  - { x: 7, y: 1, kind: ring }
+  - { x: 8, y: 1, kind: ring }
+  - { x: 9, y: 1, kind: ring }
+  - { x: 10, y: 1, kind: ring }
+  - { x: 11, y: 1, kind: ring }
+  - { x: 12, y: 1, kind: ring }
+  - { x: 13, y: 1, kind: ring }
+  - { x: 14, y: 1, kind: ring }
+  - { x: 15, y: 1, kind: ring }
+  - { x: 16, y: 1, kind: ring }
+  - { x: 17, y: 1, kind: ring }
+  - { x: 18, y: 1, kind: ring }
+  - { x: 19, y: 1, kind: ring }
+  - { x: 20, y: 1, kind: ring }
+  - { x: 21, y: 1, kind: ring }
+  - { x: 22, y: 1, kind: ring }
+  - { x: 23, y: 1, kind: ring }
+  - { x: 24, y: 1, kind: ring }
+  - { x: 25, y: 1, kind: ring }
+  - { x: 26, y: 1, kind: ring }
+  - { x: 27, y: 1, kind: ring }
+  - { x: 28, y: 1, kind: ring }
+  - { x: 29, y: 1, kind: ring }
+  - { x: 30, y: 1, kind: ring }
+  - { x: 31, y: 1, kind: ring }
+  - { x: 32, y: 1, kind: ring }
+  - { x: 33, y: 1, kind: ring }
+  - { x: 34, y: 1, kind: ring }
+  - { x: 35, y: 1, kind: ring }
+  - { x: 36, y: 1, kind: ring }
+  - { x: 37, y: 1, kind: ring }
+  - { x: 38, y: 1, kind: ring }
+  - { x: 38, y: 2, kind: ring }
+  - { x: 38, y: 3, kind: ring }
+  - { x: 38, y: 4, kind: ring }
+  - { x: 38, y: 5, kind: ring }
+  - { x: 38, y: 6, kind: ring }
+  - { x: 38, y: 7, kind: ring }
+  - { x: 38, y: 8, kind: ring }
+  - { x: 38, y: 9, kind: ring }
+  - { x: 38, y: 10, kind: ring }
+  - { x: 38, y: 11, kind: ring }
+  - { x: 38, y: 12, kind: ring }
+  - { x: 38, y: 13, kind: ring }
+  - { x: 38, y: 14, kind: ring }
+  - { x: 38, y: 15, kind: ring }
+  - { x: 38, y: 16, kind: ring }
+  - { x: 38, y: 17, kind: ring }
+  - { x: 38, y: 18, kind: ring }
+  - { x: 37, y: 18, kind: ring }
+  - { x: 36, y: 18, kind: ring }
+  - { x: 35, y: 18, kind: ring }
+  - { x: 34, y: 18, kind: ring }
+  - { x: 33, y: 18, kind: ring }
+  - { x: 32, y: 18, kind: ring }
+  - { x: 31, y: 18, kind: ring }
+  - { x: 30, y: 18, kind: ring }
+  - { x: 29, y: 18, kind: ring }
+  - { x: 28, y: 18, kind: ring }
+  - { x: 27, y: 18, kind: ring }
+  - { x: 26, y: 18, kind: ring }
+  - { x: 25, y: 18, kind: ring }
+  - { x: 24, y: 18, kind: ring }
+  - { x: 23, y: 18, kind: ring }
+  - { x: 22, y: 18, kind: ring }
+  - { x: 21, y: 18, kind: ring }
+  - { x: 20, y: 18, kind: ring }
+  - { x: 19, y: 18, kind: ring }
+  - { x: 18, y: 18, kind: ring }
+  - { x: 17, y: 18, kind: ring }
+  - { x: 16, y: 18, kind: ring }
+  - { x: 15, y: 18, kind: ring }
+  - { x: 14, y: 18, kind: ring }
+  - { x: 13, y: 18, kind: ring }
+  - { x: 12, y: 18, kind: ring }
+  - { x: 11, y: 18, kind: ring }
+  - { x: 10, y: 18, kind: ring }
+  - { x: 9, y: 18, kind: ring }
+  - { x: 8, y: 18, kind: ring }
+  - { x: 7, y: 18, kind: ring }
+  - { x: 6, y: 18, kind: ring }
+  - { x: 5, y: 18, kind: ring }
+  - { x: 4, y: 18, kind: ring }
+  - { x: 3, y: 18, kind: ring }
+  - { x: 2, y: 18, kind: ring }
+  - { x: 1, y: 18, kind: ring }
+  - { x: 1, y: 17, kind: ring }
+  - { x: 1, y: 16, kind: ring }
+  - { x: 1, y: 15, kind: ring }
+  - { x: 1, y: 14, kind: ring }
+  - { x: 1, y: 13, kind: ring }
+  - { x: 1, y: 12, kind: ring }
+  - { x: 1, y: 11, kind: ring }
+  - { x: 1, y: 10, kind: ring }
+  - { x: 1, y: 9, kind: ring }
+  - { x: 1, y: 8, kind: ring }
+  - { x: 1, y: 7, kind: ring }
+  - { x: 1, y: 6, kind: ring }
+  - { x: 1, y: 5, kind: ring }
+  - { x: 1, y: 4, kind: ring }
+  - { x: 1, y: 3, kind: ring }
+  - { x: 1, y: 2, kind: ring }
+  - { x: 4, y: 4, kind: ring }
+  - { x: 5, y: 4, kind: ring }
+  - { x: 6, y: 4, kind: ring }
+  - { x: 7, y: 4, kind: ring }
+  - { x: 8, y: 4, kind: ring }
+  - { x: 9, y: 4, kind: ring }
+  - { x: 10, y: 4, kind: ring }
+  - { x: 11, y: 4, kind: ring }
+  - { x: 12, y: 4, kind: ring }
+  - { x: 13, y: 4, kind: ring }
+  - { x: 14, y: 4, kind: ring }
+  - { x: 15, y: 4, kind: ring }
+  - { x: 16, y: 4, kind: ring }
+  - { x: 17, y: 4, kind: ring }
+  - { x: 18, y: 4, kind: ring }
+  - { x: 19, y: 4, kind: ring }
+  - { x: 20, y: 4, kind: ring }
+  - { x: 21, y: 4, kind: ring }
+  - { x: 22, y: 4, kind: ring }
+  - { x: 23, y: 4, kind: ring }
+  - { x: 24, y: 4, kind: ring }
+  - { x: 25, y: 4, kind: ring }
+  - { x: 26, y: 4, kind: ring }
+  - { x: 27, y: 4, kind: ring }
+  - { x: 28, y: 4, kind: ring }
+  - { x: 29, y: 4, kind: ring }
+  - { x: 30, y: 4, kind: ring }
+  - { x: 31, y: 4, kind: ring }
+  - { x: 32, y: 4, kind: ring }
+  - { x: 33, y: 4, kind: ring }
+  - { x: 34, y: 4, kind: ring }
+  - { x: 35, y: 4, kind: ring }
+  - { x: 35, y: 5, kind: ring }
+  - { x: 35, y: 6, kind: ring }
+  - { x: 35, y: 7, kind: ring }
+  - { x: 35, y: 8, kind: ring }
+  - { x: 35, y: 9, kind: ring }
+  - { x: 35, y: 10, kind: ring }
+  - { x: 35, y: 11, kind: ring }
+  - { x: 35, y: 12, kind: ring }
+  - { x: 35, y: 13, kind: ring }
+  - { x: 35, y: 14, kind: ring }
+  - { x: 35, y: 15, kind: ring }
+  - { x: 34, y: 15, kind: ring }
+  - { x: 33, y: 15, kind: ring }
+  - { x: 32, y: 15, kind: ring }
+  - { x: 31, y: 15, kind: ring }
+  - { x: 30, y: 15, kind: ring }
+  - { x: 29, y: 15, kind: ring }
+  - { x: 28, y: 15, kind: ring }
+  - { x: 27, y: 15, kind: ring }
+  - { x: 26, y: 15, kind: ring }
+  - { x: 25, y: 15, kind: ring }
+  - { x: 24, y: 15, kind: ring }
+  - { x: 23, y: 15, kind: ring }
+  - { x: 22, y: 15, kind: ring }
+  - { x: 21, y: 15, kind: ring }
+  - { x: 20, y: 15, kind: ring }
+  - { x: 19, y: 15, kind: ring }
+  - { x: 18, y: 15, kind: ring }
+  - { x: 17, y: 15, kind: ring }
+  - { x: 16, y: 15, kind: ring }
+  - { x: 15, y: 15, kind: ring }
+  - { x: 14, y: 15, kind: ring }
+  - { x: 13, y: 15, kind: ring }
+  - { x: 12, y: 15, kind: ring }
+  - { x: 11, y: 15, kind: ring }
+  - { x: 10, y: 15, kind: ring }
+  - { x: 9, y: 15, kind: ring }
+  - { x: 8, y: 15, kind: ring }
+  - { x: 7, y: 15, kind: ring }
+  - { x: 6, y: 15, kind: ring }
+  - { x: 5, y: 15, kind: ring }
+  - { x: 4, y: 15, kind: ring }
+  - { x: 4, y: 14, kind: ring }
+  - { x: 4, y: 13, kind: ring }
+  - { x: 4, y: 12, kind: ring }
+  - { x: 4, y: 11, kind: ring }
+  - { x: 4, y: 10, kind: ring }
+  - { x: 4, y: 9, kind: ring }
+  - { x: 4, y: 8, kind: ring }
+  - { x: 4, y: 7, kind: ring }
+  - { x: 4, y: 6, kind: ring }
+  - { x: 4, y: 5, kind: ring }
+  - { x: 5, y: 5, kind: rack }
+  - { x: 6, y: 5, kind: rack }
+  - { x: 7, y: 5, kind: rack }
+  - { x: 8, y: 5, kind: rack }
+  - { x: 9, y: 5, kind: rack }
+  - { x: 10, y: 5, kind: rack }
+  - { x: 11, y: 5, kind: rack }
+  - { x: 12, y: 5, kind: rack }
+  - { x: 13, y: 5, kind: rack }
+  - { x: 14, y: 5, kind: rack }
+  - { x: 15, y: 5, kind: rack }
+  - { x: 16, y: 5, kind: rack }
+  - { x: 17, y: 5, kind: rack }
+  - { x: 18, y: 5, kind: rack }
+  - { x: 19, y: 5, kind: rack }
+  - { x: 20, y: 5, kind: rack }
+  - { x: 21, y: 5, kind: rack }
+  - { x: 22, y: 5, kind: rack }
+  - { x: 23, y: 5, kind: rack }
+  - { x: 24, y: 5, kind: rack }
+  - { x: 25, y: 5, kind: rack }
+  - { x: 26, y: 5, kind: rack }
+  - { x: 27, y: 5, kind: rack }
+  - { x: 28, y: 5, kind: rack }
+  - { x: 29, y: 5, kind: rack }
+  - { x: 30, y: 5, kind: rack }
+  - { x: 31, y: 5, kind: rack }
+  - { x: 32, y: 5, kind: rack }
+  - { x: 33, y: 5, kind: rack }
+  - { x: 34, y: 5, kind: rack }
+  - { x: 5, y: 6, kind: rack }
+  - { x: 6, y: 6, kind: rack }
+  - { x: 7, y: 6, kind: rack }
+  - { x: 8, y: 6, kind: rack }
+  - { x: 9, y: 6, kind: rack }
+  - { x: 10, y: 6, kind: rack }
+  - { x: 11, y: 6, kind: rack }
+  - { x: 12, y: 6, kind: rack }
+  - { x: 13, y: 6, kind: rack }
+  - { x: 14, y: 6, kind: rack }
+  - { x: 15, y: 6, kind: rack }
+  - { x: 16, y: 6, kind: rack }
+  - { x: 17, y: 6, kind: rack }
+  - { x: 18, y: 6, kind: rack }
+  - { x: 19, y: 6, kind: rack }
+  - { x: 20, y: 6, kind: rack }
+  - { x: 21, y: 6, kind: rack }
+  - { x: 22, y: 6, kind: rack }
+  - { x: 23, y: 6, kind: rack }
+  - { x: 24, y: 6, kind: rack }
+  - { x: 25, y: 6, kind: rack }
+  - { x: 26, y: 6, kind: rack }
+  - { x: 27, y: 6, kind: rack }
+  - { x: 28, y: 6, kind: rack }
+  - { x: 29, y: 6, kind: rack }
+  - { x: 30, y: 6, kind: rack }
+  - { x: 31, y: 6, kind: rack }
+  - { x: 32, y: 6, kind: rack }
+  - { x: 33, y: 6, kind: rack }
+  - { x: 34, y: 6, kind: rack }
+  - { x: 5, y: 7, kind: rack }
+  - { x: 6, y: 7, kind: rack }
+  - { x: 7, y: 7, kind: rack }
+  - { x: 8, y: 7, kind: rack }
+  - { x: 9, y: 7, kind: rack }
+  - { x: 10, y: 7, kind: rack }
+  - { x: 11, y: 7, kind: rack }
+  - { x: 12, y: 7, kind: rack }
+  - { x: 13, y: 7, kind: rack }
+  - { x: 14, y: 7, kind: rack }
+  - { x: 15, y: 7, kind: rack }
+  - { x: 16, y: 7, kind: rack }
+  - { x: 17, y: 7, kind: rack }
+  - { x: 18, y: 7, kind: rack }
+  - { x: 19, y: 7, kind: rack }
+  - { x: 20, y: 7, kind: rack }
+  - { x: 21, y: 7, kind: rack }
+  - { x: 22, y: 7, kind: rack }
+  - { x: 23, y: 7, kind: rack }
+  - { x: 24, y: 7, kind: rack }
+  - { x: 25, y: 7, kind: rack }
+  - { x: 26, y: 7, kind: rack }
+  - { x: 27, y: 7, kind: rack }
+  - { x: 28, y: 7, kind: rack }
+  - { x: 29, y: 7, kind: rack }
+  - { x: 30, y: 7, kind: rack }
+  - { x: 31, y: 7, kind: rack }
+  - { x: 32, y: 7, kind: rack }
+  - { x: 33, y: 7, kind: rack }
+  - { x: 34, y: 7, kind: rack }
+  - { x: 5, y: 8, kind: rack }
+  - { x: 6, y: 8, kind: rack }
+  - { x: 7, y: 8, kind: rack }
+  - { x: 8, y: 8, kind: rack }
+  - { x: 9, y: 8, kind: rack }
+  - { x: 10, y: 8, kind: rack }
+  - { x: 11, y: 8, kind: rack }
+  - { x: 12, y: 8, kind: rack }
+  - { x: 13, y: 8, kind: rack }
+  - { x: 14, y: 8, kind: rack }
+  - { x: 15, y: 8, kind: rack }
+  - { x: 16, y: 8, kind: rack }
+  - { x: 17, y: 8, kind: rack }
+  - { x: 18, y: 8, kind: rack }
+  - { x: 19, y: 8, kind: rack }
+  - { x: 20, y: 8, kind: rack }
+  - { x: 21, y: 8, kind: rack }
+  - { x: 22, y: 8, kind: rack }
+  - { x: 23, y: 8, kind: rack }
+  - { x: 24, y: 8, kind: rack }
+  - { x: 25, y: 8, kind: rack }
+  - { x: 26, y: 8, kind: rack }
+  - { x: 27, y: 8, kind: rack }
+  - { x: 28, y: 8, kind: rack }
+  - { x: 29, y: 8, kind: rack }
+  - { x: 30, y: 8, kind: rack }
+  - { x: 31, y: 8, kind: rack }
+  - { x: 32, y: 8, kind: rack }
+  - { x: 33, y: 8, kind: rack }
+  - { x: 34, y: 8, kind: rack }
+  - { x: 5, y: 9, kind: rack }
+  - { x: 6, y: 9, kind: rack }
+  - { x: 7, y: 9, kind: rack }
+  - { x: 8, y: 9, kind: rack }
+  - { x: 9, y: 9, kind: rack }
+  - { x: 10, y: 9, kind: rack }
+  - { x: 11, y: 9, kind: rack }
+  - { x: 12, y: 9, kind: rack }
+  - { x: 13, y: 9, kind: rack }
+  - { x: 14, y: 9, kind: rack }
+  - { x: 15, y: 9, kind: rack }
+  - { x: 16, y: 9, kind: rack }
+  - { x: 17, y: 9, kind: rack }
+  - { x: 18, y: 9, kind: rack }
+  - { x: 19, y: 9, kind: rack }
+  - { x: 20, y: 9, kind: rack }
+  - { x: 21, y: 9, kind: rack }
+  - { x: 22, y: 9, kind: rack }
+  - { x: 23, y: 9, kind: rack }
+  - { x: 24, y: 9, kind: rack }
+  - { x: 25, y: 9, kind: rack }
+  - { x: 26, y: 9, kind: rack }
+  - { x: 27, y: 9, kind: rack }
+  - { x: 28, y: 9, kind: rack }
+  - { x: 29, y: 9, kind: rack }
+  - { x: 30, y: 9, kind: rack }
+  - { x: 31, y: 9, kind: rack }
+  - { x: 32, y: 9, kind: rack }
+  - { x: 33, y: 9, kind: rack }
+  - { x: 34, y: 9, kind: rack }
+  - { x: 5, y: 10, kind: rack }
+  - { x: 6, y: 10, kind: rack }
+  - { x: 7, y: 10, kind: rack }
+  - { x: 8, y: 10, kind: rack }
+  - { x: 9, y: 10, kind: rack }
+  - { x: 10, y: 10, kind: rack }
+  - { x: 11, y: 10, kind: rack }
+  - { x: 12, y: 10, kind: rack }
+  - { x: 13, y: 10, kind: rack }
+  - { x: 14, y: 10, kind: rack }
+  - { x: 15, y: 10, kind: rack }
+  - { x: 16, y: 10, kind: rack }
+  - { x: 17, y: 10, kind: rack }
+  - { x: 18, y: 10, kind: rack }
+  - { x: 19, y: 10, kind: rack }
+  - { x: 20, y: 10, kind: rack }
+  - { x: 21, y: 10, kind: rack }
+  - { x: 22, y: 10, kind: rack }
+  - { x: 23, y: 10, kind: rack }
+  - { x: 24, y: 10, kind: rack }
+  - { x: 25, y: 10, kind: rack }
+  - { x: 26, y: 10, kind: rack }
+  - { x: 27, y: 10, kind: rack }
+  - { x: 28, y: 10, kind: rack }
+  - { x: 29, y: 10, kind: rack }
+  - { x: 30, y: 10, kind: rack }
+  - { x: 31, y: 10, kind: rack }
+  - { x: 32, y: 10, kind: rack }
+  - { x: 33, y: 10, kind: rack }
+  - { x: 34, y: 10, kind: rack }
+  - { x: 5, y: 11, kind: rack }
+  - { x: 6, y: 11, kind: rack }
+  - { x: 7, y: 11, kind: rack }
+  - { x: 8, y: 11, kind: rack }
+  - { x: 9, y: 11, kind: rack }
+  - { x: 10, y: 11, kind: rack }
+  - { x: 11, y: 11, kind: rack }
+  - { x: 12, y: 11, kind: rack }
+  - { x: 13, y: 11, kind: rack }
+  - { x: 14, y: 11, kind: rack }
+  - { x: 15, y: 11, kind: rack }
+  - { x: 16, y: 11, kind: rack }
+  - { x: 17, y: 11, kind: rack }
+  - { x: 18, y: 11, kind: rack }
+  - { x: 19, y: 11, kind: rack }
+  - { x: 20, y: 11, kind: rack }
+  - { x: 21, y: 11, kind: rack }
+  - { x: 22, y: 11, kind: rack }
+  - { x: 23, y: 11, kind: rack }
+  - { x: 24, y: 11, kind: rack }
+  - { x: 25, y: 11, kind: rack }
+  - { x: 26, y: 11, kind: rack }
+  - { x: 27, y: 11, kind: rack }
+  - { x: 28, y: 11, kind: rack }
+  - { x: 29, y: 11, kind: rack }
+  - { x: 30, y: 11, kind: rack }
+  - { x: 31, y: 11, kind: rack }
+  - { x: 32, y: 11, kind: rack }
+  - { x: 33, y: 11, kind: rack }
+  - { x: 34, y: 11, kind: rack }
+  - { x: 5, y: 12, kind: rack }
+  - { x: 6, y: 12, kind: rack }
+  - { x: 7, y: 12, kind: rack }
+  - { x: 8, y: 12, kind: rack }
+  - { x: 9, y: 12, kind: rack }
+  - { x: 10, y: 12, kind: rack }
+  - { x: 11, y: 12, kind: rack }
+  - { x: 12, y: 12, kind: rack }
+  - { x: 13, y: 12, kind: rack }
+  - { x: 14, y: 12, kind: rack }
+  - { x: 15, y: 12, kind: rack }
+  - { x: 16, y: 12, kind: rack }
+  - { x: 17, y: 12, kind: rack }
+  - { x: 18, y: 12, kind: rack }
+  - { x: 19, y: 12, kind: rack }
+  - { x: 20, y: 12, kind: rack }
+  - { x: 21, y: 12, kind: rack }
+  - { x: 22, y: 12, kind: rack }
+  - { x: 23, y: 12, kind: rack }
+  - { x: 24, y: 12, kind: rack }
+  - { x: 25, y: 12, kind: rack }
+  - { x: 26, y: 12, kind: rack }
+  - { x: 27, y: 12, kind: rack }
+  - { x: 28, y: 12, kind: rack }
+  - { x: 29, y: 12, kind: rack }
+  - { x: 30, y: 12, kind: rack }
+  - { x: 31, y: 12, kind: rack }
+  - { x: 32, y: 12, kind: rack }
+  - { x: 33, y: 12, kind: rack }
+  - { x: 34, y: 12, kind: rack }
+  - { x: 5, y: 13, kind: rack }
+  - { x: 6, y: 13, kind: rack }
+  - { x: 7, y: 13, kind: rack }
+  - { x: 8, y: 13, kind: rack }
+  - { x: 9, y: 13, kind: rack }
+  - { x: 10, y: 13, kind: rack }
+  - { x: 11, y: 13, kind: rack }
+  - { x: 12, y: 13, kind: rack }
+  - { x: 13, y: 13, kind: rack }
+  - { x: 14, y: 13, kind: rack }
+  - { x: 15, y: 13, kind: rack }
+  - { x: 16, y: 13, kind: rack }
+  - { x: 17, y: 13, kind: rack }
+  - { x: 18, y: 13, kind: rack }
+  - { x: 19, y: 13, kind: rack }
+  - { x: 20, y: 13, kind: rack }
+  - { x: 21, y: 13, kind: rack }
+  - { x: 22, y: 13, kind: rack }
+  - { x: 23, y: 13, kind: rack }
+  - { x: 24, y: 13, kind: rack }
+  - { x: 25, y: 13, kind: rack }
+  - { x: 26, y: 13, kind: rack }
+  - { x: 27, y: 13, kind: rack }
+  - { x: 28, y: 13, kind: rack }
+  - { x: 29, y: 13, kind: rack }
+  - { x: 30, y: 13, kind: rack }
+  - { x: 31, y: 13, kind: rack }
+  - { x: 32, y: 13, kind: rack }
+  - { x: 33, y: 13, kind: rack }
+  - { x: 34, y: 13, kind: rack }
+  - { x: 5, y: 14, kind: rack }
+  - { x: 6, y: 14, kind: rack }
+  - { x: 7, y: 14, kind: rack }
+  - { x: 8, y: 14, kind: rack }
+  - { x: 9, y: 14, kind: rack }
+  - { x: 10, y: 14, kind: rack }
+  - { x: 11, y: 14, kind: rack }
+  - { x: 12, y: 14, kind: rack }
+  - { x: 13, y: 14, kind: rack }
+  - { x: 14, y: 14, kind: rack }
+  - { x: 15, y: 14, kind: rack }
+  - { x: 16, y: 14, kind: rack }
+  - { x: 17, y: 14, kind: rack }
+  - { x: 18, y: 14, kind: rack }
+  - { x: 19, y: 14, kind: rack }
+  - { x: 20, y: 14, kind: rack }
+  - { x: 21, y: 14, kind: rack }
+  - { x: 22, y: 14, kind: rack }
+  - { x: 23, y: 14, kind: rack }
+  - { x: 24, y: 14, kind: rack }
+  - { x: 25, y: 14, kind: rack }
+  - { x: 26, y: 14, kind: rack }
+  - { x: 27, y: 14, kind: rack }
+  - { x: 28, y: 14, kind: rack }
+  - { x: 29, y: 14, kind: rack }
+  - { x: 30, y: 14, kind: rack }
+  - { x: 31, y: 14, kind: rack }
+  - { x: 32, y: 14, kind: rack }
+  - { x: 33, y: 14, kind: rack }
+  - { x: 34, y: 14, kind: rack }
+  - { x: 5, y: 2, kind: floor, bypass: true }
+  - { x: 5, y: 3, kind: floor, bypass: true }
+  - { x: 20, y: 2, kind: floor, bypass: true }
+  - { x: 20, y: 3, kind: floor, bypass: true }
+  - { x: 35, y: 2, kind: floor, bypass: true }
+  - { x: 35, y: 3, kind: floor, bypass: true }
+  - { x: 36, y: 6, kind: floor, bypass: true }
+  - { x: 37, y: 6, kind: floor, bypass: true }
+  - { x: 3, y: 5, kind: floor, bypass: true }
+  - { x: 2, y: 5, kind: floor, bypass: true }
+  - { x: 20, y: 17, kind: floor, bypass: true }
+  - { x: 20, y: 16, kind: floor, bypass: true }
+  - { x: 21, y: 16, kind: floor, bypass: true }
+  - { x: 21, y: 17, kind: floor, bypass: true }
+  - { x: 1, y: 0, kind: floor, bypass: true }
+  - { x: 2, y: 0, kind: floor, bypass: true }
+  - { x: 3, y: 0, kind: floor, bypass: true }
+  - { x: 4, y: 0, kind: floor, bypass: true, waiting: true }
+  - { x: 5, y: 0, kind: dock }
+  - { x: 6, y: 0, kind: floor, bypass: true }
+  - { x: 7, y: 0, kind: floor, bypass: true }
+  - { x: 8, y: 0, kind: floor, bypass: true }
+  - { x: 9, y: 0, kind: floor, bypass: true }
+  - { x: 10, y: 0, kind: floor, bypass: true }
+  - { x: 11, y: 0, kind: floor, bypass: true }
+  - { x: 12, y: 0, kind: floor, bypass: true }
+  - { x: 13, y: 0, kind: floor, bypass: true }
+  - { x: 14, y: 0, kind: floor, bypass: true }
+  - { x: 15, y: 0, kind: floor, bypass: true }
+  - { x: 16, y: 0, kind: floor, bypass: true }
+  - { x: 17, y: 0, kind: floor, bypass: true }
+  - { x: 18, y: 0, kind: floor, bypass: true }
+  - { x: 19, y: 0, kind: floor, bypass: true, waiting: true }
+  - { x: 20, y: 0, kind: dock }
+  - { x: 21, y: 0, kind: floor, bypass: true }
+  - { x: 22, y: 0, kind: floor, bypass: true }
+  - { x: 23, y: 0, kind: floor, bypass: true }
+  - { x: 24, y: 0, kind: floor, bypass: true }
+  - { x: 25, y: 0, kind: floor, bypass: true }
+  - { x: 26, y: 0, kind: floor, bypass: true }
+  - { x: 27, y: 0, kind: floor, bypass: true }
+  - { x: 28, y: 0, kind: floor, bypass: true }
+  - { x: 29, y: 0, kind: floor, bypass: true }
+  - { x: 30, y: 0, kind: floor, bypass: true }
+  - { x: 31, y: 0, kind: floor, bypass: true }
+  - { x: 32, y: 0, kind: floor, bypass: true }
+  - { x: 33, y: 0, kind: floor, bypass: true }
+  - { x: 34, y: 0, kind: floor, bypass: true, waiting: true }
+  - { x: 35, y: 0, kind: dock }
+  - { x: 36, y: 0, kind: floor, bypass: true }
+  - { x: 37, y: 0, kind: floor, bypass: true }
+  - { x: 38, y: 0, kind: floor, bypass: true }
+  - { x: 1, y: 19, kind: floor, bypass: true }
+  - { x: 2, y: 19, kind: floor, bypass: true }
+  - { x: 3, y: 19, kind: floor, bypass: true }
+  - { x: 4, y: 19, kind: floor, bypass: true }
+  - { x: 5, y: 19, kind: floor, bypass: true }
+  - { x: 6, y: 19, kind: floor, bypass: true }
+  - { x: 7, y: 19, kind: floor, bypass: true }
+  - { x: 8, y: 19, kind: parking }
+  - { x: 9, y: 19, kind: parking }
+  - { x: 10, y: 19, kind: parking }
+  - { x: 11, y: 19, kind: parking }
+  - { x: 12, y: 19, kind: parking }
+  - { x: 13, y: 19, kind: parking }
+  - { x: 14, y: 19, kind: parking }
+  - { x: 15, y: 19, kind: parking }
+  - { x: 16, y: 19, kind: parking }
+  - { x: 17, y: 19, kind: parking }
+  - { x: 18, y: 19, kind: parking }
+  - { x: 19, y: 19, kind: parking }
+  - { x: 20, y: 19, kind: parking }
+  - { x: 21, y: 19, kind: parking }
+  - { x: 22, y: 19, kind: parking }
+  - { x: 23, y: 19, kind: parking }
+  - { x: 24, y: 19, kind: parking }
+  - { x: 25, y: 19, kind: parking }
+  - { x: 26, y: 19, kind: parking }
+  - { x: 27, y: 19, kind: parking }
+  - { x: 28, y: 19, kind: parking }
+  - { x: 29, y: 19, kind: parking }
+  - { x: 30, y: 19, kind: parking }
+  - { x: 31, y: 19, kind: parking }
+  - { x: 32, y: 19, kind: charger, bypass: true }
+  - { x: 33, y: 19, kind: charger, bypass: true }
+  - { x: 34, y: 19, kind: charger, bypass: true }
+  - { x: 35, y: 19, kind: charger, bypass: true }
+  - { x: 36, y: 19, kind: charger, bypass: true }
+  - { x: 37, y: 19, kind: charger, bypass: true }
+  - { x: 38, y: 19, kind: floor, bypass: true }
+edges:
+  - [1, 1, 2, 1]
+  - [2, 1, 3, 1]
+  - [3, 1, 4, 1]
+  - [4, 1, 5, 1]
+  - [5, 1, 6, 1]
+  - [6, 1, 7, 1]
+  - [7, 1, 8, 1]
+  - [8, 1, 9, 1]
+  - [9, 1, 10, 1]
+  - [10, 1, 11, 1]
+  - [11, 1, 12, 1]
+  - [12, 1, 13, 1]
+  - [13, 1, 14, 1]
+  - [14, 1, 15, 1]
+  - [15, 1, 16, 1]
+  - [16, 1, 17, 1]
+  - [17, 1, 18, 1]
+  - [18, 1, 19, 1]
+  - [19, 1, 20, 1]
+  - [20, 1, 21, 1]
+  - [21, 1, 22, 1]
+  - [22, 1, 23, 1]
+  - [23, 1, 24, 1]
+  - [24, 1, 25, 1]
+  - [25, 1, 26, 1]
+  - [26, 1, 27, 1]
+  - [27, 1, 28, 1]
+  - [28, 1, 29, 1]
+  - [29, 1, 30, 1]
+  - [30, 1, 31, 1]
+  - [31, 1, 32, 1]
+  - [32, 1, 33, 1]
+  - [33, 1, 34, 1]
+  - [34, 1, 35, 1]
+  - [35, 1, 36, 1]
+  - [36, 1, 37, 1]
+  - [37, 1, 38, 1]
+  - [38, 1, 38, 2]
+  - [38, 2, 38, 3]
+  - [38, 3, 38, 4]
+  - [38, 4, 38, 5]
+  - [38, 5, 38, 6]
+  - [38, 6, 38, 7]
+  - [38, 7, 38, 8]
+  - [38, 8, 38, 9]
+  - [38, 9, 38, 10]
+  - [38, 10, 38, 11]
+  - [38, 11, 38, 12]
+  - [38, 12, 38, 13]
+  - [38, 13, 38, 14]
+  - [38, 14, 38, 15]
+  - [38, 15, 38, 16]
+  - [38, 16, 38, 17]
+  - [38, 17, 38, 18]
+  - [38, 18, 37, 18]
+  - [37, 18, 36, 18]
+  - [36, 18, 35, 18]
+  - [35, 18, 34, 18]
+  - [34, 18, 33, 18]
+  - [33, 18, 32, 18]
+  - [32, 18, 31, 18]
+  - [31, 18, 30, 18]
+  - [30, 18, 29, 18]
+  - [29, 18, 28, 18]
+  - [28, 18, 27, 18]
+  - [27, 18, 26, 18]
+  - [26, 18, 25, 18]
+  - [25, 18, 24, 18]
+  - [24, 18, 23, 18]
+  - [23, 18, 22, 18]
+  - [22, 18, 21, 18]
+  - [21, 18, 20, 18]
+  - [20, 18, 19, 18]
+  - [19, 18, 18, 18]
+  - [18, 18, 17, 18]
+  - [17, 18, 16, 18]
+  - [16, 18, 15, 18]
+  - [15, 18, 14, 18]
+  - [14, 18, 13, 18]
+  - [13, 18, 12, 18]
+  - [12, 18, 11, 18]
+  - [11, 18, 10, 18]
+  - [10, 18, 9, 18]
+  - [9, 18, 8, 18]
+  - [8, 18, 7, 18]
+  - [7, 18, 6, 18]
+  - [6, 18, 5, 18]
+  - [5, 18, 4, 18]
+  - [4, 18, 3, 18]
+  - [3, 18, 2, 18]
+  - [2, 18, 1, 18]
+  - [1, 18, 1, 17]
+  - [1, 17, 1, 16]
+  - [1, 16, 1, 15]
+  - [1, 15, 1, 14]
+  - [1, 14, 1, 13]
+  - [1, 13, 1, 12]
+  - [1, 12, 1, 11]
+  - [1, 11, 1, 10]
+  - [1, 10, 1, 9]
+  - [1, 9, 1, 8]
+  - [1, 8, 1, 7]
+  - [1, 7, 1, 6]
+  - [1, 6, 1, 5]
+  - [1, 5, 1, 4]
+  - [1, 4, 1, 3]
+  - [1, 3, 1, 2]
+  - [1, 2, 1, 1]
+  - [4, 4, 5, 4]
+  - [5, 4, 6, 4]
+  - [6, 4, 7, 4]
+  - [7, 4, 8, 4]
+  - [8, 4, 9, 4]
+  - [9, 4, 10, 4]
+  - [10, 4, 11, 4]
+  - [11, 4, 12, 4]
+  - [12, 4, 13, 4]
+  - [13, 4, 14, 4]
+  - [14, 4, 15, 4]
+  - [15, 4, 16, 4]
+  - [16, 4, 17, 4]
+  - [17, 4, 18, 4]
+  - [18, 4, 19, 4]
+  - [19, 4, 20, 4]
+  - [20, 4, 21, 4]
+  - [21, 4, 22, 4]
+  - [22, 4, 23, 4]
+  - [23, 4, 24, 4]
+  - [24, 4, 25, 4]
+  - [25, 4, 26, 4]
+  - [26, 4, 27, 4]
+  - [27, 4, 28, 4]
+  - [28, 4, 29, 4]
+  - [29, 4, 30, 4]
+  - [30, 4, 31, 4]
+  - [31, 4, 32, 4]
+  - [32, 4, 33, 4]
+  - [33, 4, 34, 4]
+  - [34, 4, 35, 4]
+  - [35, 4, 35, 5]
+  - [35, 5, 35, 6]
+  - [35, 6, 35, 7]
+  - [35, 7, 35, 8]
+  - [35, 8, 35, 9]
+  - [35, 9, 35, 10]
+  - [35, 10, 35, 11]
+  - [35, 11, 35, 12]
+  - [35, 12, 35, 13]
+  - [35, 13, 35, 14]
+  - [35, 14, 35, 15]
+  - [35, 15, 34, 15]
+  - [34, 15, 33, 15]
+  - [33, 15, 32, 15]
+  - [32, 15, 31, 15]
+  - [31, 15, 30, 15]
+  - [30, 15, 29, 15]
+  - [29, 15, 28, 15]
+  - [28, 15, 27, 15]
+  - [27, 15, 26, 15]
+  - [26, 15, 25, 15]
+  - [25, 15, 24, 15]
+  - [24, 15, 23, 15]
+  - [23, 15, 22, 15]
+  - [22, 15, 21, 15]
+  - [21, 15, 20, 15]
+  - [20, 15, 19, 15]
+  - [19, 15, 18, 15]
+  - [18, 15, 17, 15]
+  - [17, 15, 16, 15]
+  - [16, 15, 15, 15]
+  - [15, 15, 14, 15]
+  - [14, 15, 13, 15]
+  - [13, 15, 12, 15]
+  - [12, 15, 11, 15]
+  - [11, 15, 10, 15]
+  - [10, 15, 9, 15]
+  - [9, 15, 8, 15]
+  - [8, 15, 7, 15]
+  - [7, 15, 6, 15]
+  - [6, 15, 5, 15]
+  - [5, 15, 4, 15]
+  - [4, 15, 4, 14]
+  - [4, 14, 4, 13]
+  - [4, 13, 4, 12]
+  - [4, 12, 4, 11]
+  - [4, 11, 4, 10]
+  - [4, 10, 4, 9]
+  - [4, 9, 4, 8]
+  - [4, 8, 4, 7]
+  - [4, 7, 4, 6]
+  - [4, 6, 4, 5]
+  - [4, 5, 4, 4]
+  - [5, 1, 5, 2]
+  - [5, 2, 5, 3]
+  - [5, 3, 5, 4]
+  - [20, 1, 20, 2]
+  - [20, 2, 20, 3]
+  - [20, 3, 20, 4]
+  - [35, 1, 35, 2]
+  - [35, 2, 35, 3]
+  - [35, 3, 35, 4]
+  - [35, 6, 36, 6]
+  - [36, 6, 37, 6]
+  - [37, 6, 38, 6]
+  - [4, 5, 3, 5]
+  - [3, 5, 2, 5]
+  - [2, 5, 1, 5]
+  - [20, 18, 20, 17]
+  - [20, 17, 20, 16]
+  - [20, 16, 20, 15]
+  - [21, 15, 21, 16]
+  - [21, 16, 21, 17]
+  - [21, 17, 21, 18]
+  - [1, 1, 1, 0]
+  - [1, 0, 2, 0]
+  - [2, 0, 3, 0]
+  - [3, 0, 4, 0]
+  - [4, 0, 5, 0]
+  - [5, 0, 6, 0]
+  - [6, 0, 7, 0]
+  - [7, 0, 8, 0]
+  - [8, 0, 9, 0]
+  - [9, 0, 10, 0]
+  - [10, 0, 11, 0]
+  - [11, 0, 12, 0]
+  - [12, 0, 13, 0]
+  - [13, 0, 14, 0]
+  - [14, 0, 15, 0]
+  - [15, 0, 16, 0]
+  - [16, 0, 17, 0]
+  - [17, 0, 18, 0]
+  - [18, 0, 19, 0]
+  - [19, 0, 20, 0]
+  - [20, 0, 21, 0]
+  - [21, 0, 22, 0]
+  - [22, 0, 23, 0]
+  - [23, 0, 24, 0]
+  - [24, 0, 25, 0]
+  - [25, 0, 26, 0]
+  - [26, 0, 27, 0]
+  - [27, 0, 28, 0]
+  - [28, 0, 29, 0]
+  - [29, 0, 30, 0]
+  - [30, 0, 31, 0]
+  - [31, 0, 32, 0]
+  - [32, 0, 33, 0]
+  - [33, 0, 34, 0]
+  - [34, 0, 35, 0]
+  - [35, 0, 36, 0]
+  - [36, 0, 37, 0]
+  - [37, 0, 38, 0]
+  - [38, 0, 38, 1]
+  - [5, 0, 5, 1]
+  - [20, 0, 20, 1]
+  - [35, 0, 35, 1]
+  - [38, 18, 38, 19]
+  - [38, 19, 37, 19]
+  - [37, 19, 36, 19]
+  - [36, 19, 35, 19]
+  - [35, 19, 34, 19]
+  - [34, 19, 33, 19]
+  - [33, 19, 32, 19]
+  - [32, 19, 31, 19]
+  - [31, 19, 30, 19]
+  - [30, 19, 29, 19]
+  - [29, 19, 28, 19]
+  - [28, 19, 27, 19]
+  - [27, 19, 26, 19]
+  - [26, 19, 25, 19]
+  - [25, 19, 24, 19]
+  - [24, 19, 23, 19]
+  - [23, 19, 22, 19]
+  - [22, 19, 21, 19]
+  - [21, 19, 20, 19]
+  - [20, 19, 19, 19]
+  - [19, 19, 18, 19]
+  - [18, 19, 17, 19]
+  - [17, 19, 16, 19]
+  - [16, 19, 15, 19]
+  - [15, 19, 14, 19]
+  - [14, 19, 13, 19]
+  - [13, 19, 12, 19]
+  - [12, 19, 11, 19]
+  - [11, 19, 10, 19]
+  - [10, 19, 9, 19]
+  - [9, 19, 8, 19]
+  - [8, 19, 7, 19]
+  - [7, 19, 6, 19]
+  - [6, 19, 5, 19]
+  - [5, 19, 4, 19]
+  - [4, 19, 3, 19]
+  - [3, 19, 2, 19]
+  - [2, 19, 1, 19]
+  - [1, 19, 1, 18]
+  - [8, 18, 8, 19]
+  - [8, 19, 8, 18]
+  - [9, 18, 9, 19]
+  - [9, 19, 9, 18]
+  - [10, 18, 10, 19]
+  - [10, 19, 10, 18]
+  - [11, 18, 11, 19]
+  - [11, 19, 11, 18]
+  - [12, 18, 12, 19]
+  - [12, 19, 12, 18]
+  - [13, 18, 13, 19]
+  - [13, 19, 13, 18]
+  - [14, 18, 14, 19]
+  - [14, 19, 14, 18]
+  - [15, 18, 15, 19]
+  - [15, 19, 15, 18]
+  - [16, 18, 16, 19]
+  - [16, 19, 16, 18]
+  - [17, 18, 17, 19]
+  - [17, 19, 17, 18]
+  - [18, 18, 18, 19]
+  - [18, 19, 18, 18]
+  - [19, 18, 19, 19]
+  - [19, 19, 19, 18]
+  - [20, 18, 20, 19]
+  - [20, 19, 20, 18]
+  - [21, 18, 21, 19]
+  - [21, 19, 21, 18]
+  - [22, 18, 22, 19]
+  - [22, 19, 22, 18]
+  - [23, 18, 23, 19]
+  - [23, 19, 23, 18]
+  - [24, 18, 24, 19]
+  - [24, 19, 24, 18]
+  - [25, 18, 25, 19]
+  - [25, 19, 25, 18]
+  - [26, 18, 26, 19]
+  - [26, 19, 26, 18]
+  - [27, 18, 27, 19]
+  - [27, 19, 27, 18]
+  - [28, 18, 28, 19]
+  - [28, 19, 28, 18]
+  - [29, 18, 29, 19]
+  - [29, 19, 29, 18]
+  - [30, 18, 30, 19]
+  - [30, 19, 30, 18]
+  - [31, 18, 31, 19]
+  - [31, 19, 31, 18]
+  - [37, 18, 37, 19]
+  - [37, 19, 37, 18]
+  - [36, 18, 36, 19]
+  - [36, 19, 36, 18]
+  - [35, 18, 35, 19]
+  - [35, 19, 35, 18]
+  - [34, 18, 34, 19]
+  - [34, 19, 34, 18]
+  - [33, 18, 33, 19]
+  - [33, 19, 33, 18]
+  - [32, 18, 32, 19]
+  - [32, 19, 32, 18]

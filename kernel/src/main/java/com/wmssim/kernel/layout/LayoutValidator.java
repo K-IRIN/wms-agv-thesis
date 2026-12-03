@@ -159,7 +159,9 @@ public final class LayoutValidator {
                         return;
                     }
                     boolean buffered = from.waiting() || from.bypass()
-                            || from.kind() == CellKind.DOCK || from.kind() == CellKind.CHARGER;
+                            || from.kind() == CellKind.DOCK
+                            || from.kind() == CellKind.CHARGER
+                            || from.kind() == CellKind.PARKING;
                     if (!buffered) {
                         violations.add(new Violation("A3", "无缓冲格直接汇入环: " + edge.from() + " -> " + edge.to()));
                     }

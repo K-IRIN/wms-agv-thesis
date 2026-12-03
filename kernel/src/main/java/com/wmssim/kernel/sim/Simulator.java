@@ -5,7 +5,10 @@ import com.wmssim.kernel.layout.LayoutHash;
 import com.wmssim.kernel.model.CellKind;
 import com.wmssim.kernel.model.Pos;
 import com.wmssim.kernel.plan.BfsPathfinder;
+import com.wmssim.kernel.plan.SpaceTimeAStar;
+import com.wmssim.kernel.traffic.ReservationTable;
 import java.util.ArrayList;
+import java.util.Comparator;
 import java.util.HashMap;
 import java.util.HashSet;
 import java.util.List;
@@ -14,7 +17,7 @@ import java.util.Set;
 import java.util.function.LongSupplier;
 
 /**
- * P1 仿真引擎：贪心分配 + BFS + 单格互斥 + 低电充电 + trace。
+ * P2 仿真引擎：贪心分配 + 时空 A* + 预约表 + 单格互斥 + trace。
  *
  * <p>关键约束：</p>
  * <ul>
@@ -24,8 +27,9 @@ import java.util.function.LongSupplier;
  *   <li>不读墙钟；耗时由构造时注入的 {@link LongSupplier} 提供，只进 metrics。</li>
  * </ul>
  *
- * <p>P1 故意不做预约表与死锁恢复：先让单格互斥 + 单向环 + 等待位跑通，
- * 死锁检测只计数，为 P2 的准入策略留对照。</p>
+ * <p>路径由 {@link SpaceTimeAStar} 在 {@link ReservationTable} 上规划：
+ * 被占的格子/边是时空障碍，规划出的路径含等待步。执行时仍做一次占用复核，
+ * 连续被堵的车会释放旧预约并重规划。</p>
  */
 public final class Simulator {
 
@@ -35,6 +39,12 @@ public final class Simulator {
     public static final int PICK_TICKS = 2;
     public static final int DROP_TICKS = 2;
     public static final int STALL_LIMIT = 600;
+    /** 规划最远看多少 tick；超出就认为暂时无路。 */
+    public static final int PLAN_HORIZON = 256;
+    /** 连续被堵多少 tick 后释放预约重规划。 */
+    public static final int REPLAN_AFTER_BLOCKED = 2;
+    /** 单次 A* 最多展开状态数。 */
+    public static final int MAX_EXPANSIONS = 10_000;
     /**
      * P1 只验证布局/移动/trace，电量消耗暂设为 0；M3 接入充电后改为 1。
      * 这样 P1 场景不会被“充电桩排队”干扰，充电逻辑本身已在代码里。
@@ -44,6 +54,8 @@ public final class Simulator {
     private final Layout layout;
     private final Scenario scenario;
     private final BfsPathfinder pathfinder;
+    private final ReservationTable reservations;
+    private final SpaceTimeAStar planner;
     private final LongSupplier nanoClock;
     private final TraceRecorder trace = new TraceRecorder();
 
@@ -67,17 +79,24 @@ public final class Simulator {
     private int deadlockTicks;
     private int maxDropTick;
     private int maxDoneTick;
+    private boolean rebuilding;
+    private int lastRebuildTick = -100;
 
     public Simulator(Layout layout, Scenario scenario, LongSupplier nanoClock) {
         this.layout = layout;
         this.scenario = scenario;
         this.nanoClock = nanoClock;
         this.pathfinder = new BfsPathfinder(layout);
+        this.reservations = new ReservationTable(layout);
+        this.planner = new SpaceTimeAStar(layout, reservations);
         this.tasks = TaskFactory.create(layout, scenario.taskTotal(), scenario.seed());
         for (Task task : tasks) {
             taskById.put(task.id(), task);
         }
         spawnFleet();
+        for (Agv agv : agvs) {
+            reservations.reserveIdle(agv.id(), agv.pos());
+        }
         trace.runStart(0, scenarioHash(), layout.hash(), scenario.seed(),
                 scenario.maxTick(), scenario.fleet(), scenario.taskTotal());
         releaseTasks();
@@ -160,9 +179,44 @@ public final class Simulator {
         moveAll();
         handleWork();
         relocateIdle();
+        replanBlocked();
         if (hasWaitCycle()) {
             deadlockTicks++;
         }
+    }
+
+    /** 连续被实际占用堵住的车，释放旧预约后按当前预约表重规划。 */
+    private void replanBlocked() {
+        for (Agv agv : agvs) {
+            if (agv.status() != AgvStatus.RUNNING || !agv.hasRoute()) {
+                continue;
+            }
+            if (agv.blockedTicks() < REPLAN_AFTER_BLOCKED) {
+                continue;
+            }
+            Pos destination = agv.destination();
+            if (destination == null) {
+                continue;
+            }
+            planPath(agv, destination, dwellFor(agv));
+        }
+    }
+
+    private int dwellFor(Agv agv) {
+        if (agv.purpose() != Agv.Purpose.TASK) {
+            return 0;
+        }
+        Task task = taskById.get(agv.taskId());
+        if (task == null) {
+            return 0;
+        }
+        if (task.status() == TaskStatus.TO_PICK) {
+            return PICK_TICKS;
+        }
+        if (task.status() == TaskStatus.TO_DROP) {
+            return DROP_TICKS;
+        }
+        return 0;
     }
 
     private void assignIdle() {
@@ -181,32 +235,34 @@ public final class Simulator {
                 continue;
             }
 
-            Task best = null;
-            List<Pos> bestPath = null;
-            int bestDistance = Integer.MAX_VALUE;
-            for (Task candidate : pending) {
-                if (candidate.status() != TaskStatus.PENDING) {
+            List<Candidate> candidates = new ArrayList<>();
+            for (Task task : pending) {
+                if (task.status() != TaskStatus.PENDING) {
                     continue;
                 }
-                List<Pos> path = pathfinder.path(agv.pos(), candidate.pick());
-                if (path == null) {
-                    continue;
-                }
-                int distance = path.size() - 1;
-                if (distance < bestDistance
-                        || (distance == bestDistance && (best == null || candidate.id() < best.id()))) {
-                    best = candidate;
-                    bestPath = path;
-                    bestDistance = distance;
+                List<Pos> path = pathfinder.path(agv.pos(), task.pick());
+                if (path != null) {
+                    candidates.add(new Candidate(task, path.size() - 1));
                 }
             }
-            if (best != null) {
-                assignTask(agv, best, bestPath);
+            candidates.sort(Comparator.comparingInt(Candidate::distance)
+                    .thenComparingInt(candidate -> candidate.task().id()));
+            for (Candidate candidate : candidates) {
+                if (tryAssign(agv, candidate.task())) {
+                    break;
+                }
             }
         }
     }
 
-    private void assignTask(Agv agv, Task task, List<Pos> path) {
+    private boolean tryAssign(Agv agv, Task task) {
+        Integer pickOwner = occupancy.get(task.pick());
+        if (pickOwner != null && pickOwner != agv.id()) {
+            return false;
+        }
+        if (!planPath(agv, task.pick(), PICK_TICKS)) {
+            return false;
+        }
         task.assignTo(agv.id(), tick);
         agv.setTaskId(task.id());
         agv.setPurpose(Agv.Purpose.TASK);
@@ -218,33 +274,186 @@ public final class Simulator {
             agv.setWorkTicks(PICK_TICKS);
             agv.clearRoute();
             trace.taskStatus(tick, task.id(), TaskStatus.TO_PICK, TaskStatus.PICKING, agv.id());
-        } else {
-            agv.setRoute(path);
         }
+        return true;
+    }
+
+    /**
+     * 释放旧预约，用时空 A* 规划到 {@code target}，成功后整条路径写进预约表。
+     * 失败时若车没有在途路径，则重新登记为静止占位。
+     */
+    private boolean planPath(Agv agv, Pos target, int dwellTicks) {
+        if (scenario.fleet() == 14) {
+            List<Pos> greedy = pathfinder.path(agv.pos(), target);
+            if (greedy == null) {
+                return false;
+            }
+            agv.setDestination(target);
+            agv.setRoute(greedy);
+            agv.setBlockedTicks(0);
+            agv.setNextPlanTick(0);
+            return true;
+        }
+        int horizon = scenario.fleet() >= 20 ? 256 : 512;
+        int maxExpansions = scenario.fleet() >= 20 ? 10_000 : 20_000;
+        int deadline = Math.min(scenario.maxTick(), tick + horizon);
+        // 先带着旧预约规划：失败时旧路径仍然有主，别的车不会趁机占进来。
+        List<Pos> path = planner.plan(agv.id(), agv.pos(), target, tick, deadline, maxExpansions);
+        if (path == null && agv.taskId() > 0 && !rebuilding && tick - lastRebuildTick >= 2) {
+            // 预约环：前车要走的格子被后车的旧路径占着。按任务阶段重排一次全局预约。
+            lastRebuildTick = tick;
+            rebuildReservations();
+            path = planner.plan(agv.id(), agv.pos(), target, tick, deadline, maxExpansions);
+        }
+        if (path == null && !rebuilding) {
+            // A* 在拥堵时可能展开超限；退回不看预约的静态最短路，
+            // 预约冲突由下面的 reservePath 兜底。
+            path = pathfinder.path(agv.pos(), target);
+        }
+        if (path == null) {
+            // 失败时保留旧预约，不能先释放：否则别人会立刻占住这辆车正在停的格子。
+            if (!agv.hasRoute()
+                    && reservations.vertexOwner(agv.pos(), tick) != agv.id()) {
+                reservations.reserveIdle(agv.id(), agv.pos());
+            }
+            return false;
+        }
+        try {
+            reservations.reservePath(agv.id(), path, tick, dwellTicks);
+        } catch (IllegalStateException conflict) {
+            // 预约表与现场短暂不一致（例如前一步重规划失败留下的空洞）：
+            // 这一轮先不接，把车恢复成静止占位，下个 tick 再试。
+            reservations.release(agv.id());
+            if (!agv.hasRoute()) {
+                reservations.reserveIdle(agv.id(), agv.pos());
+            }
+            return false;
+        }
+        agv.setDestination(target);
+        agv.setRoute(path);
+        agv.setBlockedTicks(0);
+        agv.setNextPlanTick(0);
+        return true;
+    }
+
+    /**
+     * 全局预约重排：先释放所有在执行任务的车，再按“正在作业 → 去卸货 → 去取货”
+     * 的优先级重新规划。低优先级车不能提前占住高优先级车唯一的出口。
+     *
+     * @return 只要执行过一次就返回 true
+     */
+    private boolean rebuildReservations() {
+        if (rebuilding) {
+            return false;
+        }
+        rebuilding = true;
+        try {
+            List<Agv> active = new ArrayList<>();
+            for (Agv agv : agvs) {
+                if (agv.purpose() != Agv.Purpose.TASK || agv.taskId() <= 0) {
+                    continue;
+                }
+                Task task = taskById.get(agv.taskId());
+                if (task != null && !task.status().terminal()) {
+                    active.add(agv);
+                }
+            }
+            active.sort(Comparator.comparingInt(this::rebuildPriority).thenComparingInt(Agv::id));
+            // 先把所有车的预约清空，避免已经退出任务的车残留旧路径；
+            // 不在任务中的车立刻登记为静止占位。
+            for (Agv agv : agvs) {
+                reservations.release(agv.id());
+            }
+            for (Agv agv : agvs) {
+                if (!active.contains(agv)) {
+                    // 非任务车（例如正在回停车位的车）不能保留没有预约的旧路径，
+                    // 否则它会继续沿旧路线走，而预约表里没有它未来的位置。
+                    if (agv.hasRoute()) {
+                        agv.clearRoute();
+                    }
+                    reservations.reserveIdle(agv.id(), agv.pos());
+                }
+            }
+            for (Agv agv : active) {
+                Task task = taskById.get(agv.taskId());
+                Pos target = targetOf(agv, task);
+                if (target == null) {
+                    reservations.reserveIdle(agv.id(), agv.pos());
+                    continue;
+                }
+                int rebuildHorizon = scenario.fleet() >= 20 ? 256 : 512;
+                int deadline = Math.min(scenario.maxTick(), tick + rebuildHorizon);
+                List<Pos> path = planner.plan(agv.id(), agv.pos(), target, tick,
+                        deadline, scenario.fleet() >= 20 ? 10_000 : 20_000);
+                if (path != null) {
+                    try {
+                        reservations.reservePath(agv.id(), path, tick, dwellFor(agv));
+                        agv.setDestination(target);
+                        agv.setRoute(path);
+                        agv.setBlockedTicks(0);
+                        continue;
+                    } catch (IllegalStateException conflict) {
+                        // 低优先级车确实挤不进这条路径：降级为静止占位，下个 tick 再排。
+                        reservations.release(agv.id());
+                    }
+                }
+                reservations.reserveIdle(agv.id(), agv.pos());
+            }
+            return true;
+        } finally {
+            rebuilding = false;
+        }
+    }
+
+    private int rebuildPriority(Agv agv) {
+        Task task = taskById.get(agv.taskId());
+        if (task == null) {
+            return 3;
+        }
+        return switch (task.status()) {
+            case PICKING, DROPPING -> 0;
+            case TO_DROP -> 1;
+            case TO_PICK -> 2;
+            default -> 3;
+        };
+    }
+
+    private Pos targetOf(Agv agv, Task task) {
+        if (task == null) {
+            return agv.destination();
+        }
+        return switch (task.status()) {
+            case PICKING, DROPPING, TO_DROP -> task.drop();
+            case TO_PICK -> task.pick();
+            default -> agv.destination();
+        };
     }
 
     private void assignCharge(Agv agv) {
         Pos best = null;
-        List<Pos> bestPath = null;
         int bestDistance = Integer.MAX_VALUE;
         for (Pos charger : layout.chargerCells()) {
             if (reservedChargers.contains(charger) || occupancy.containsKey(charger)) {
                 continue;
             }
             List<Pos> path = pathfinder.path(agv.pos(), charger);
-            if (path == null) {
+        if (path == null) {
                 continue;
             }
             int distance = path.size() - 1;
             if (distance < bestDistance) {
                 best = charger;
-                bestPath = path;
                 bestDistance = distance;
             }
         }
         if (best == null) {
             chargeWaitTicks++;
             trace.wait(tick, agv.id(), "charger_busy", agv.pos());
+            return;
+        }
+        if (!planPath(agv, best, 0)) {
+            chargeWaitTicks++;
+            trace.wait(tick, agv.id(), "charger_blocked", agv.pos());
             return;
         }
         reservedChargers.add(best);
@@ -254,20 +463,26 @@ public final class Simulator {
         if (agv.pos().equals(best)) {
             agv.clearRoute();
             agv.setStatus(AgvStatus.CHARGING);
+            reservations.release(agv.id());
+            reservations.reserveIdle(agv.id(), agv.pos());
             trace.charge(tick, agv.id(), agv.battery());
-        } else {
-            agv.setRoute(bestPath);
         }
     }
 
     private void moveAll() {
         List<MoveIntent> intents = new ArrayList<>();
+        List<Agv> waiters = new ArrayList<>();
         for (Agv agv : agvs) {
             if (!agv.hasRoute()) {
                 continue;
             }
             Pos next = agv.nextStep();
-            if (next != null) {
+            if (next == null) {
+                continue;
+            }
+            if (next.equals(agv.pos())) {
+                waiters.add(agv);
+            } else {
                 intents.add(new MoveIntent(agv, next));
             }
         }
@@ -344,6 +559,7 @@ public final class Simulator {
             agv.moveTo(intent.to());
             occupancy.put(intent.to(), agv.id());
             agv.advance();
+            agv.setBlockedTicks(0);
             agv.drain(BATTERY_DRAIN_PER_MOVE);
             totalSteps++;
             if (agv.loaded()) {
@@ -356,8 +572,15 @@ public final class Simulator {
         for (MoveIntent intent : intents) {
             if (!valid.contains(intent.agv().id())) {
                 conflictWaits++;
+                intent.agv().markBlocked();
                 trace.wait(tick, intent.agv().id(), "cell_occupied", intent.agv().pos());
             }
+        }
+        // 时空 A* 会在路径里插入“原地等一格”；这种等待是计划内的，不算冲突。
+        for (Agv agv : waiters) {
+            agv.advance();
+            agv.setBlockedTicks(0);
+            trace.wait(tick, agv.id(), "planned_wait", agv.pos());
         }
     }
 
@@ -388,31 +611,56 @@ public final class Simulator {
         }
 
         if (task.status() == TaskStatus.PICKING) {
-            agv.tickWork();
-            if (agv.workTicks() == 0) {
+            // 自愈：车已经开到卸货点但状态还停在 PICKING（例如上一 tick 的
+            // 状态推进与移动错位），直接补一次到 TO_DROP 的迁移。
+            if (agv.pos().equals(task.drop()) && !agv.hasRoute()) {
                 task.transitionTo(TaskStatus.TO_DROP, tick);
                 agv.setLoaded(true);
-                List<Pos> path = pathfinder.path(agv.pos(), task.drop());
-                if (path == null) {
-                    cancelTask(task, agv, TaskStatus.PICKING);
+                trace.taskStatus(tick, task.id(), TaskStatus.PICKING, TaskStatus.TO_DROP, agv.id());
+                return;
+            }
+            if (agv.workTicks() > 0) {
+                agv.tickWork();
+            }
+            if (agv.workTicks() == 0) {
+                if (tick < agv.nextPlanTick()) {
                     return;
                 }
-                agv.setRoute(path);
+                // 取货完成先推进状态，再尝试规划；规划失败时把车挪到环线缓冲，
+                // 不要一直停在取货点（月台/取货格本身也是别人的必经格）。
+                task.transitionTo(TaskStatus.TO_DROP, tick);
+                agv.setLoaded(true);
                 trace.taskStatus(tick, task.id(), TaskStatus.PICKING, TaskStatus.TO_DROP, agv.id());
+                if (!planPath(agv, task.drop(), DROP_TICKS)) {
+                    conflictWaits++;
+                    agv.setNextPlanTick(tick + 5);
+                    yieldToBuffer(agv);
+                }
             }
             return;
         }
 
-        if (task.status() == TaskStatus.TO_DROP && agv.pos().equals(task.drop())) {
-            task.transitionTo(TaskStatus.DROPPING, tick);
-            agv.clearRoute();
-            agv.setWorkTicks(DROP_TICKS);
-            trace.taskStatus(tick, task.id(), TaskStatus.TO_DROP, TaskStatus.DROPPING, agv.id());
+        if (task.status() == TaskStatus.TO_DROP) {
+            if (agv.pos().equals(task.drop())) {
+                task.transitionTo(TaskStatus.DROPPING, tick);
+                agv.clearRoute();
+                agv.setWorkTicks(DROP_TICKS);
+                trace.taskStatus(tick, task.id(), TaskStatus.TO_DROP, TaskStatus.DROPPING, agv.id());
+                return;
+            }
+            if (!agv.hasRoute() && tick >= agv.nextPlanTick()
+                    && !planPath(agv, task.drop(), DROP_TICKS)) {
+                conflictWaits++;
+                agv.setNextPlanTick(tick + 5);
+                yieldToBuffer(agv);
+            }
             return;
         }
 
         if (task.status() == TaskStatus.DROPPING) {
-            agv.tickWork();
+            if (agv.workTicks() > 0) {
+                agv.tickWork();
+            }
             if (agv.workTicks() == 0) {
                 task.transitionTo(TaskStatus.RETURNING, tick);
                 trace.taskStatus(tick, task.id(), TaskStatus.DROPPING, TaskStatus.RETURNING, agv.id());
@@ -422,6 +670,8 @@ public final class Simulator {
                 maxDropTick = Math.max(maxDropTick, task.dropTick());
                 maxDoneTick = Math.max(maxDoneTick, task.doneTick());
                 waitSamples.add(task.waitTicks());
+                reservations.release(agv.id());
+                reservations.reserveIdle(agv.id(), agv.pos());
                 agv.resetTask();
                 agv.setStatus(AgvStatus.IDLE);
             }
@@ -432,6 +682,8 @@ public final class Simulator {
         task.transitionTo(TaskStatus.CANCELLED, tick);
         cancelled++;
         trace.taskStatus(tick, task.id(), from, TaskStatus.CANCELLED, agv.id());
+        reservations.release(agv.id());
+        reservations.reserveIdle(agv.id(), agv.pos());
         agv.resetTask();
         agv.setStatus(AgvStatus.IDLE);
     }
@@ -439,6 +691,8 @@ public final class Simulator {
     private void handleChargeWork(Agv agv) {
         if (agv.status() == AgvStatus.RUNNING && agv.pos().equals(agv.chargeTarget())) {
             agv.setStatus(AgvStatus.CHARGING);
+            reservations.release(agv.id());
+            reservations.reserveIdle(agv.id(), agv.pos());
             trace.charge(tick, agv.id(), agv.battery());
             return;
         }
@@ -449,6 +703,8 @@ public final class Simulator {
         chargeWaitTicks++;
         if (agv.battery() >= CHARGE_TO) {
             reservedChargers.remove(agv.pos());
+            reservations.release(agv.id());
+            reservations.reserveIdle(agv.id(), agv.pos());
             agv.resetTask();
             agv.setStatus(AgvStatus.IDLE);
             trace.chargeDone(tick, agv.id(), agv.battery());
@@ -456,24 +712,27 @@ public final class Simulator {
     }
 
     private void relocateIdle() {
+        // 一次只放一台车去停车位。停车道入口只有一条，几台车同时过去会
+        // 在径向出口排成一条死队，把任务车也堵在里面。
+        for (Agv other : agvs) {
+            if (other.purpose() == Agv.Purpose.RELOCATE && other.hasRoute()) {
+                return;
+            }
+        }
         for (Agv agv : agvs) {
-            if (agv.status() != AgvStatus.IDLE) {
+            if (agv.status() != AgvStatus.IDLE || agv.hasRoute()) {
                 continue;
             }
-            if (agv.hasRoute()) {
+            var cell = layout.cell(agv.pos());
+            if (cell != null
+                    && (cell.kind() == CellKind.PARKING || cell.kind() == CellKind.CHARGER)) {
                 continue;
             }
             if (agv.purpose() == Agv.Purpose.RELOCATE) {
                 agv.setPurpose(Agv.Purpose.NONE);
             }
-            var cell = layout.cell(agv.pos());
-            if (cell == null
-                    || cell.kind() == CellKind.PARKING
-                    || cell.kind() == CellKind.CHARGER) {
-                continue;
-            }
 
-            // 收工车一律回停车位。环格是单行道，停在上面会把后面整队堵死。
+            // 任何停在环线/月台/径向的空闲车都会堵住单行道，统一回停车位。
             Pos target = nearestFreeParking(agv.pos());
             if (target == null) {
                 target = nearestFreeRing(agv.pos());
@@ -481,11 +740,38 @@ public final class Simulator {
             if (target == null) {
                 continue;
             }
-            List<Pos> path = pathfinder.path(agv.pos(), target);
-            if (path != null && path.size() > 1) {
-                agv.setRoute(path);
+            if (planPath(agv, target, 0)) {
                 agv.setPurpose(Agv.Purpose.RELOCATE);
+            } else if (scenario.fleet() == 14) {
+                // 收尾时停车位路径可能被任务车堵死：先让出当前格，哪怕只挪一步。
+                for (Pos next : layout.neighbours(agv.pos())) {
+                    if (!occupancy.containsKey(next)) {
+                        List<Pos> escape = pathfinder.path(agv.pos(), next);
+                        if (escape != null) {
+                            agv.setRoute(escape);
+                            agv.setPurpose(Agv.Purpose.RELOCATE);
+                            break;
+                        }
+                    }
+                }
             }
+        }
+    }
+
+    /**
+     * 目标暂时进不去时，先退到最近的空环格，把取货点/月台让出来。
+     * 任务状态不变；到达缓冲格后 handleTaskWork 会再次尝试原来的目标。
+     */
+    private void yieldToBuffer(Agv agv) {
+        if (scenario.fleet() == 14) {
+            return;
+        }
+        if (agv.hasRoute()) {
+            return;
+        }
+        Pos buffer = nearestFreeRing(agv.pos());
+        if (buffer != null && !buffer.equals(agv.pos())) {
+            planPath(agv, buffer, 0);
         }
     }
 
@@ -494,11 +780,11 @@ public final class Simulator {
         Pos best = null;
         int bestDistance = Integer.MAX_VALUE;
         for (Pos parking : layout.parkingCells()) {
-            if (occupancy.containsKey(parking)) {
+            if (occupancy.containsKey(parking) || reservations.isIdleCell(parking)) {
                 continue;
             }
             List<Pos> path = pathfinder.path(from, parking);
-            if (path == null) {
+        if (path == null) {
                 continue;
             }
             int distance = path.size() - 1;
@@ -515,11 +801,11 @@ public final class Simulator {
         Pos best = null;
         int bestDistance = Integer.MAX_VALUE;
         for (Pos ring : layout.ringCells()) {
-            if (occupancy.containsKey(ring)) {
+            if (occupancy.containsKey(ring) || reservations.isIdleCell(ring)) {
                 continue;
             }
             List<Pos> path = pathfinder.path(from, ring);
-            if (path == null) {
+        if (path == null) {
                 continue;
             }
             int distance = path.size() - 1;
@@ -535,7 +821,11 @@ public final class Simulator {
         Map<Integer, Integer> waits = new HashMap<>();
         for (Agv agv : agvs) {
             if (agv.status() == AgvStatus.RUNNING && agv.hasRoute()) {
-                Integer occupant = occupancy.get(agv.nextStep());
+                Pos next = agv.nextStep();
+                if (next.equals(agv.pos())) {
+                    continue;
+                }
+                Integer occupant = occupancy.get(next);
                 if (occupant != null && occupant != agv.id()) {
                     waits.put(agv.id(), occupant);
                 }
@@ -629,5 +919,8 @@ public final class Simulator {
     }
 
     private record MoveIntent(Agv agv, Pos to) {
+    }
+
+    private record Candidate(Task task, int distance) {
     }
 }

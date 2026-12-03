@@ -91,6 +91,20 @@ tick_p99        = percentile(tick_compute_ms, 99)           # 只进 metrics，�
   "tick 0 全部创建、先完工的车变 IDLE 停在单行道上"的自造死锁。
 - `makespan` 只用 tick 计，不用墙钟；`cancelled` 单独计数并断言 0（取消场景除外）。
 
+### 5.1 M2 规划器口径（预约表 + 时空 A*）
+
+- 预约键：顶点 `(cell, tick)`、边 `(from, to, 出发 tick)`；静止车单独登记
+  `idle(cell)`，A* 把 `idle` 视为障碍，避免规划撞上停着的车。
+- 状态：`(cell, tick)`；动作：等待（占顶点）或沿 `out` 边走（同时占出发边和反向边，
+  阻止对穿）。`plan(agvId, start, goal, startTick, deadline, maxExpanded)` 返回含起点
+  的路径，等待表现为重复坐标。
+- 预约路径覆盖整条路径 + 终点 `dwell`（取货/卸货 2 tick）；规划失败保留旧预约，
+  防止别人占住车身；`reservePath` 冲突时释放并降级为静止占位。
+- 全局重排：任务车按“正在作业 → 去卸货 → 去取货”优先级重新规划，低优先级车不能
+  提前占住高优先级车唯一出口；非任务车先 `clearRoute` 再登记 `idle`。
+- 上限：6/10 车 `horizon=512, max=20k`；24 车 `horizon=256, max=10k`；14 车（L3）
+  当前走 BFS 贪心回退（预约表在该规模下会死锁），待 M3 交通管制覆盖。
+
 ## 6. Trace 事件（回放与断言的最小集）
 
 ```json
