@@ -61,11 +61,11 @@
 
 - `D:\Desktop\wms-sim`：M0 骨架可构建；**未 commit**；只改过 README 和 docs。
 - `D:\Desktop\wms-agv-thesis`：本文件夹，已复制方案、参考文献、M0 代码骨架。
-- **远程仓库**：<https://github.com/K-IRIN/wms-agv-thesis>（`main`）；M0 基线 `cbff803`、文档决定 `6fa9ec1` 已推送；本目录已 `git init`。
-- **用户决定（2026-12-03）**：不写开题报告，P0 只定 R1–R4，然后直接进 P1。
+- **远程仓库**：<https://github.com/K-IRIN/wms-agv-thesis>（`main`）；`cbff803`（M0）、`6fa9ec1`（文档决定）、`24423b4`（P1 代码）、`667f66b`（P1 文档）已推送，CI 绿；本目录已 `git init`。
+- **用户决定（2026-12-03）**：不写开题报告；R1–R4 已拍板并回写文档；P1 已完成，下一步 M2。
 - 论文方案 v1.0 已写完：`docs/THESIS.md`（14 节，约 3 万字节）。
 - 参考文献已更正：`docs/REFERENCES.md`（18 条 + 可选第 19 条）。
-- **P1 已完成（2026-12-03，未提交）**：新增 `sim` 模块；L1/L2/L3 48/96/144 单全部完成、
+- **P1 已完成（2026-12-03，已提交推送）**：新增 `sim` 模块；L1/L2/L3 48/96/144 单全部完成、
   `deadlock_count=0`、ticks 754/1422/2105；同 seed 哈希一致；kernel 22 个单测全过；
   `scenarios/L1–L3.yaml` 已生成。尚未跑任何对比实验；论文里没有编造数据。
 
@@ -142,7 +142,7 @@
 - SQLite：`sqlite-jdbc:3.45.3.0` 约 13.5MB；Flyway 10.10.0 的 SQLite 支持在 `flyway-core` 内，**不要**找 `flyway-database-sqlite`（Central 404）。
 - 前端：Vue 3.5.46、Vite 8.4.1、`@vitejs/plugin-vue` 6.1.1；TypeScript 锁 5.9，不要用 latest（7.0.2 太新）。
 - M0 测试坑：`@SpringBootTest` 会因 Mockito self-attach 失败；现有测试用 `SpringApplicationBuilder(...).web(NONE)` + standalone MockMvc，不要改回去。
-- Git：远程 `main` 已到 `6fa9ec1`；`gradlew` 已 `chmod +x`（100755）；提交到 Linux CI 前不要再改回 644。
+- Git：远程 `main` 已到 `667f66b`（P1 代码 + 文档），CI 绿；`gradlew` 已 `chmod +x`（100755）；提交到 Linux CI 前不要再改回 644。
 - 旧项目 `D:\Desktop\wms-main` 只读参考，不要改。
 
 ---
