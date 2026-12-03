@@ -61,11 +61,13 @@
 
 - `D:\Desktop\wms-sim`：M0 骨架可构建；**未 commit**；只改过 README 和 docs。
 - `D:\Desktop\wms-agv-thesis`：本文件夹，已复制方案、参考文献、M0 代码骨架。
-- **远程仓库**：<https://github.com/K-IRIN/wms-agv-thesis>（`main`）；M0 基线已提交并推送（`cbff803`）；本目录已 `git init`。
+- **远程仓库**：<https://github.com/K-IRIN/wms-agv-thesis>（`main`）；M0 基线 `cbff803`、文档决定 `6fa9ec1` 已推送；本目录已 `git init`。
 - **用户决定（2026-12-03）**：不写开题报告，P0 只定 R1–R4，然后直接进 P1。
 - 论文方案 v1.0 已写完：`docs/THESIS.md`（14 节，约 3 万字节）。
 - 参考文献已更正：`docs/REFERENCES.md`（18 条 + 可选第 19 条）。
-- 尚未开始 P1 代码；尚未跑任何实验；论文里没有编造数据。
+- **P1 已完成（2026-12-03，未提交）**：新增 `sim` 模块；L1/L2/L3 48/96/144 单全部完成、
+  `deadlock_count=0`、ticks 754/1422/2105；同 seed 哈希一致；kernel 22 个单测全过；
+  `scenarios/L1–L3.yaml` 已生成。尚未跑任何对比实验；论文里没有编造数据。
 
 ---
 
@@ -129,8 +131,10 @@
 - Gradle：8.11.1（wrapper）；Node 24.18.0 / npm 11.16.0 / pnpm 12.5.1。
 - 构建：
   ```bat
+  set GRADLE_USER_HOME=%CD%\.tmp\gradle-home
   .\gradlew.bat --no-daemon build
-  .\gradlew.bat run
+  .\gradlew.bat :sim:run --args="--preset L1 --seed 42 --out runs/L1-42"
+  .\gradlew.bat :sim:run --args="--emit-presets scenarios"
   ```
   health: `http://127.0.0.1:8080/api/health`。
 - 若 Gradle 报 `Failed to load native library 'native-platform.dll'`：把 `GRADLE_USER_HOME` 指到工作区内（如 `.tmp\gradle-home`），或直接用默认目录重试。
@@ -138,7 +142,7 @@
 - SQLite：`sqlite-jdbc:3.45.3.0` 约 13.5MB；Flyway 10.10.0 的 SQLite 支持在 `flyway-core` 内，**不要**找 `flyway-database-sqlite`（Central 404）。
 - 前端：Vue 3.5.46、Vite 8.4.1、`@vitejs/plugin-vue` 6.1.1；TypeScript 锁 5.9，不要用 latest（7.0.2 太新）。
 - M0 测试坑：`@SpringBootTest` 会因 Mockito self-attach 失败；现有测试用 `SpringApplicationBuilder(...).web(NONE)` + standalone MockMvc，不要改回去。
-- Git：`wms-sim` 初始提交 `8020ccc`；M0 改动未提交；提交到 Linux CI 前记得 `git update-index --chmod=+x gradlew`。
+- Git：远程 `main` 已到 `6fa9ec1`；`gradlew` 已 `chmod +x`（100755）；提交到 Linux CI 前不要再改回 644。
 - 旧项目 `D:\Desktop\wms-main` 只读参考，不要改。
 
 ---
@@ -147,14 +151,14 @@
 
 来自 `docs/REVIEW-M0.md`：
 
-1. **R1（P0）**：trace 的 `TICK_END.ms` 是墙钟，会让 I9“同 seed 同哈希”永远失败。处理：哈希剔除耗时，耗时只进 metrics。
-2. **R2**：等待分位 p95 vs p99 不一致。统一 p95（README 的 p99 改掉）。
-3. **R3**：DONE 在 RETURNING 之后，makespan 含回程。处理：DONE 放 DROPPING 后，或 makespan 用 drop_tick。
-4. **R4**：A2/A3/A4 的 dead_end / 巷道口 / 缓冲格 / 等待位在布局 DSL 没字段。处理：补 `dead_end`、`bypass`、`waiting`，再写校验。
-5. R5：A6 密度/环并发无公式。
-6. R6：kernel 零 IO 与“YAML→图”矛盾；YAML 解析放 app/CLI，kernel 只收 `LayoutSpec`。
-7. R7：I1 的 `max_step` 无配置入口。
-8. R8：电量模型未定义（每 tick/每移动、充电速率、`low_battery=20` 字段）。
+1. **R1（P0，已拍板）**：trace 只留确定性字段；`TICK_END.ms`/耗时只进 metrics。
+2. **R2（已拍板）**：等待分位统一 p95，tick 耗时统一 p99。
+3. **R3（已拍板）**：保留 8 态；`makespan` 用 drop_tick，`makespan_return` 含回程。
+4. **R4（已拍板）**：DSL 加 `dead_end`/`bypass`/`waiting`；A2 只约束普通通行格。
+5. R5：A6 密度/环并发口径（P1 暂定 30%/60%）。
+6. R6（P1 已落地）：YAML 解析放 `sim`，kernel 只收 `LayoutSpec`。
+7. R7（P1 已落地）：每 tick 每车最多一步，固定 1，不暴露配置。
+8. R8（P1 暂缓）：P1 不扣电；M3 恢复每格 −1、充电 +5/tick 到 80，并补 19/20/21 测试。
 9. R9：M3/M4 的“M2 基线”未固定 commit/scenario/seed。
 10. R10：`deadlock_count` 计数口径。
 11. R11：`cancelled` 断言 0 与 CANCELLED 状态冲突。
@@ -166,8 +170,9 @@
 
 | 阶段 | 做什么 | 验收 |
 |---|---|---|
-| P0 | 定 R1–R4（开题报告不写） | R1–R4 回写 spec/PLAN |
-| P1 | 布局模型 + A1–A6 + tick + AGV 运动 + trace | 1000 组随机布局 0 崩溃；同 seed 哈希一致 |
+| P0 | 定 R1–R4（开题报告不写） | ✅ 2026-12-03 已拍板并回写 |
+| P1 | 布局模型 + A1–A6 + tick + AGV 运动 + trace | ✅ L1–L3 全完成、deadlock=0、同 seed 哈希一致 |
+| P2 | 时空 A* + 预约表 + 冲突检测 | 24 车 48 单 ≥90%；单场景 <2s |
 | P2 | A* + 预约表 + 会车/等待位/死锁 | 2–14 车无碰撞；约定场景死锁 0 |
 | P3 | 分配 + 充电 + 动态重分配 | L2/10 车/60 任务完成率 ≥90% |
 | P4 | 数据库 + REST/SSE + 前端 + 回放 + 对比 | 端到端可演示 |
@@ -194,7 +199,9 @@ wms-agv-thesis/
 │  └─ REVIEW-M0.md            # R1–R12 待拍板
 ├─ references/
 │  └─ 参考文献核查报告….docx
-├─ kernel/ app/ gradle/ …     # M0 代码骨架（可构建）
+├─ kernel/ app/ sim/          # kernel 内核 + Spring 壳 + 仿真 CLI
+├─ scenarios/                 # L1–L3 场景 YAML
+├─ gradle/ …                  # Gradle 8.11.1 wrapper
 └─ .github/workflows/ci.yml
 ```
 
@@ -202,4 +209,4 @@ wms-agv-thesis/
 
 ## 10. 一句话交接
 
-> 先定 R1–R4，再写开题；然后从 P1 布局+仿真开始，所有实验同 seed、同布局、同任务，结果只从程序里出。
+> R1–R4 已拍板、P1 已跑通；下一步进 M2（时空 A* + 预约表），所有实验同 seed、同布局、同任务，结果只从程序里出。

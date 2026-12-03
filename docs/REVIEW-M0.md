@@ -3,6 +3,17 @@
 > 目的：M0 的验收之一是"spec 能被外人读懂并挑出问题"。这里只列**会影响实现或验收**的歧义，
 > 不直接改 spec；拍板后再回写 [spec.md](spec.md) / [PLAN.md](PLAN.md)。
 
+## 已拍板（2026-12-03）
+
+| 编号 | 决定 |
+|---|---|
+| R1 | trace 只保留确定性字段；`TICK_END` 与耗时只进 metrics；哈希覆盖全部 trace 行。 |
+| R2 | 等待统一用 `p95_wait`；单 tick 耗时统一用 `tick_p99`，两者不同名。 |
+| R3 | 保留 8 态状态机；主指标 `makespan` 算到最后一次卸货完成（`drop_tick`），`makespan_return` 含回程作副指标。 |
+| R4 | 布局节点显式增加 `dead_end`/`bypass`/`waiting`；A2 只对普通通行格要求出度 ≥2，环格允许出度 1。 |
+
+> R1–R4 原文保留在下方，作为拍板前的记录；正文已按上表回写。
+
 ## P0 · 会让 I9 直接失败
 
 ### R1. `TICK_END.ms` 是墙钟，进了 trace 就破坏哈希
@@ -45,16 +56,20 @@
 - `PLAN.md` §6 说"内核只读 JSON"，M1 又说"YAML→图"；谁解析 YAML 没写。
 - 建议：kernel 只接收已解析的 `LayoutSpec`（纯对象）；YAML/JSON 的读取放在 CLI / app。
   否则 kernel 一旦依赖 SnakeYAML + 文件读取，零 IO 就名存实亡。
+- **P1 已按建议落地**：`sim` 模块用 SnakeYAML 解析，kernel 只收 `LayoutSpec`；纯度守卫仍绿。
 
 ### R7. I1 的 `max_step` 没有配置入口
 
 - `spec.md` I1 允许"显式声明的 max_step"，但 Layout/Scenario 都没有这个字段。
 - 建议：写进 `Scenario.fleet` 或全局常量（第一版直接固定 1，删掉"显式声明"）。
+- **P1 已固定为 1**（每 tick 每车最多进一格），暂不暴露配置。
 
 ### R8. I8 的电量模型未定义
 
 - 每 tick 掉电还是每移动掉电？充电速率？`low_battery=20` 是字段还是常量？
 - 建议：先定 `battery -= move_cost`（每移动 1 格）与 `charge_rate`，再写边界测试 19/20/21。
+- **P1 决策**：布局/运动阶段先设 `BATTERY_DRAIN_PER_MOVE=0`（不扣电、不触发充电）；
+  低电 20、充电 +5/tick 到 80 的代码保留，M3 恢复为 1 并补 19/20/21 边界测试。
 
 ### R9. M3/M4 的"比 M2 基线"不可复现
 

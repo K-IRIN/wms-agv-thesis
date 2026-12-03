@@ -14,7 +14,7 @@
 | **I5** | 任务终结（DONE/CANCELLED）后，AGV 不得仍持有该任务 | 属性测试：终态任务 `agv_id == null` |
 | **I6** | 进入某格的 tick 必须落在该格预约窗口内，且不与他人重叠 | 单测 + 属性测试：预约表与轨迹比对 |
 | **I7** | 同一 run 内 `deadlock_count` 必须为 0 | 场景测试 + 1000 组属性测试 |
-| **I8** | 电量单调递减（除充电），≤阈值必须去充电且不再接单 | 单测：边界 19/20/21 |
+| **I8** | 电量单调不增（充电除外）；≤阈值必须去充电且不再接单。P1 暂设 `battery_drain_per_move=0`，M3 恢复为 1 | 单测：边界 19/20/21 |
 | **I9** | 同 scenario + seed 重放，trace 哈希一致 | 金标测试：两次运行哈希相等 |
 | **I10** | run 结束时，所有任务 ∈ {DONE, CANCELLED}，无 PENDING/RUNNING 悬挂 | 场景测试：结束态断言 |
 
@@ -46,7 +46,10 @@ PENDING(0) → TO_PICK(1) → PICKING(2) → TO_DROP(3) → DROPPING(4) → RETU
 
 - IDLE 才能接单；
 - 电量 ≤ `low_battery`(20) 时不得接单，且必须进入 CHARGING；
-- CHARGING 到 100 转 IDLE；
+- CHARGING 到 `charge_to`（暂定 80）转 IDLE；
+- 电量模型（R8 暂定）：每移动 1 格 −1，充电 +5/tick，范围 0–100；
+- P1 只验证布局/移动/trace，`BATTERY_DRAIN_PER_MOVE=0`（不扣电、不触发充电）；
+  M3 接入充电调度后恢复为 1，并补 I8 的边界单测；
 - FAULT 由注入产生，修复后回 IDLE。
 
 ## 4. 布局校验（A1–A6）
@@ -54,44 +57,58 @@ PENDING(0) → TO_PICK(1) → PICKING(2) → TO_DROP(3) → DROPPING(4) → RETU
 | 编号 | 检查 | 失败示例 |
 |---|---|---|
 | **A1** | 从任意月台出发，所有可行驶格有向可达 | 单向环缺出口 |
-| **A2** | 非停车/充电格，出度 ≥2（除非显式标记 dead_end） | 单格死胡同 |
-| **A3** | 每条巷道口至少 1 个非环缓冲格 | 车流直接灌进环 |
-| **A4** | 每个月台至少 1 个等待位 | 门口排队到环上 |
-| **A5** | 环内方向自洽（不允许同一格双向成环） | 对头 |
-| **A6** | 车队密度 ≤30%，环并发 ≤60% | 24 车挤 40 格 |
+| **A2** | 任意可行驶格出度 ≥1；出度 0 必须 `dead_end`；kind=floor 且未标 `bypass`/`waiting`/`dead_end` 的格出度 ≥2；环格允许出度 1 | 单格死胡同 |
+| **A3** | 非环格 → 环格的边，源格必须为 `waiting`/`bypass`/环格/月台/充电位 | 车流直接灌进环 |
+| **A4** | 每个月台至少 1 个有边相连的 `waiting` 格 | 门口排队到环上 |
+| **A5** | 环格之间不允许双向边（2-cycle） | 对头 |
+| **A6** | 密度 = 车队/可行驶格 ≤30%；环负载 = 车队/环格 ≤60%（R5 暂定口径） | 24 车挤 40 格 |
 
 校验器在**保存布局时**执行；不过不许入库。
 
 ## 5. 指标口径
 
 ```
-makespan      = max(done_tick) - min(created_tick)          # 任务级
-throughput    = done_count / max(makespan, 1)
-avg_wait      = mean(start_tick - created_tick)             # 仅 DONE
-p95_wait      = percentile(wait_list, 95)
-empty_rate    = empty_steps / max(total_steps, 1)
-utilization   = busy_ticks / max(total_ticks, 1)            # 按车平均
-deadlock_count= wait-for 图成环事件的累计次数
-tick_p99      = percentile(tick_compute_ms, 99)
+makespan        = max(drop_tick) - min(created_tick)        # 任务级；最后一次卸货完成，不含回程
+makespan_return = max(done_tick) - min(created_tick)        # 含回程，副指标
+throughput      = done_count / max(makespan, 1)
+avg_wait        = mean(pick_start_tick - created_tick)      # 仅 DONE
+p95_wait        = percentile(wait_list, 95)
+empty_rate      = empty_steps / max(total_steps, 1)
+utilization     = busy_ticks / max(total_ticks, 1)          # 按车平均
+deadlock_count  = wait-for 图成环的 tick 次数
+conflict_waits  = 因占用/合并/对头而等待的次数
+charge_wait     = 充电排队 + 充电耗时的总 tick
+invalid_transition_count = 非法状态迁移次数（恒 0）
+tick_p99        = percentile(tick_compute_ms, 99)           # 只进 metrics，不进 trace
 ```
 
-约束：`makespan` 只用 tick 计，不用墙钟；`cancelled` 单独计数并断言 0。
+口径说明：
+
+- `drop_tick`：`DROPPING` 完成的 tick；`done_tick`：`RETURNING` 后的 `DONE` tick。
+- `return_to_park=false` 时 `RETURNING` 为零长度，同一 tick 内 `DROPPING → RETURNING → DONE`。
+- `created_tick`：任务**释放进在途窗口**的 tick，不是订单生成 tick。P1 的 `wave`
+  在途窗口 = `fleet`：同时最多 `fleet` 个已释放任务，完成一个才补一个；避免
+  "tick 0 全部创建、先完工的车变 IDLE 停在单行道上"的自造死锁。
+- `makespan` 只用 tick 计，不用墙钟；`cancelled` 单独计数并断言 0（取消场景除外）。
 
 ## 6. Trace 事件（回放与断言的最小集）
 
 ```json
-{"seq": 1, "tick": 1, "type": "AGV_MOVED", "agv": 3, "from": [2,3], "to": [2,2]}
-{"seq": 2, "tick": 1, "type": "TASK_STATUS", "task": 17, "from": 1, "to": 2}
-{"seq": 3, "tick": 1, "type": "WAIT", "agv": 3, "reason": "door_busy", "cell": [2,2]}
-{"seq": 4, "tick": 1, "type": "CHARGE", "agv": 5, "battery": 19}
-{"seq": 5, "tick": 1, "type": "TICK_END", "ms": 3}
+{"seq": 1, "tick": 0, "type": "RUN_START", "scenario_hash": "…", "layout_hash": "…", "seed": 42, "max_tick": 5000}
+{"seq": 2, "tick": 1, "type": "AGV_MOVED", "agv": 3, "from": [2,3], "to": [2,2]}
+{"seq": 3, "tick": 1, "type": "TASK_STATUS", "task": 17, "from": 1, "to": 2}
+{"seq": 4, "tick": 1, "type": "WAIT", "agv": 3, "reason": "cell_occupied", "cell": [2,2]}
+{"seq": 5, "tick": 1, "type": "CHARGE", "agv": 5, "battery": 19}
+{"seq": 6, "tick": 42, "type": "RUN_END", "done": 48, "cancelled": 0, "completed": true}
 ```
 
 规则：
 
-- `seq` 单调递增；`tick` 单调不减；
-- trace 头部含 `scenario_hash`、`layout_hash`、`seed`；
-- 哈希 = 对规范化后的 JSON 行做 SHA-256；I9 以此为准。
+- `seq` 从 1 单调递增；`tick` 单调不减；
+- `RUN_START` 含 `scenario_hash`、`layout_hash`、`seed`、`max_tick`；
+- **trace 不出现墙钟字段**（`ms`、`timestamp`、`elapsed` 等）；耗时只进 metrics（R1）；
+- 哈希 = 对全部行（含 `RUN_START`/`RUN_END`）的规范化 JSON 加 `\n` 做 SHA-256；I9 以此为准；
+- 行内键顺序固定，整数不带小数点，坐标固定为 `[x, y]`。
 
 ## 7. 场景定义（Scenario）
 
@@ -99,7 +116,7 @@ tick_p99      = percentile(tick_compute_ms, 99)
 |---|---|
 | `layout` | 布局 YAML 路径或内联 |
 | `fleet` | 车辆数、初始位置、电量、速度 |
-| `tasks` | 生成器（wave/uniform/burst）或显式列表 |
+| `tasks` | 生成器（wave/uniform/burst）或显式列表；P1 的 `wave` 是在途窗口（≤ `fleet`），非 tick 0 全量创建 |
 | `seed` | 随机种子（所有随机必须来自它） |
 | `max_tick` | 上限，超时判 FAIL |
 | `expect` | 可选断言（完成率、makespan 上界） |

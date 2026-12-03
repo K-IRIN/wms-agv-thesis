@@ -64,9 +64,10 @@
 ### 3.1 依赖方向（硬约束）
 
 ```
-app  ──▶ kernel
+sim  ──▶ kernel
+app  ──▶ kernel（后续接 sim）
 web  ──HTTP/SSE──▶ app
-kernel ✗ 不能依赖 app / Spring / JDBC
+kernel ✗ 不能依赖 app / sim / Spring / JDBC
 ```
 
 `kernel/build.gradle.kts` 里**不出现**任何 Spring/JDBC 依赖；写了就编译失败。
@@ -82,23 +83,28 @@ wms-sim/
 ├─ gradle/libs.versions.toml
 ├─ kernel/
 │  └─ src/main/java/com/wmssim/kernel/
-│     ├─ model/      Grid Cell Agv Task Order Tick Pos
-│     ├─ layout/     LayoutSpec LayoutCompiler Invariants
-│     ├─ plan/       SpaceTimeAStar ReservationTable PathCache
-│     ├─ traffic/    DirectionRules DoorQueue DeadlockDetector
-│     ├─ dispatch/   CostModel BatchAssigner Admission
-│     ├─ sim/        Simulator Scenario Trace Rng Metrics
-│     └─ report/     BenchTable TraceDiff
+│     ├─ model/      Cell Agv Task Tick Pos
+│     ├─ layout/     LayoutSpec LayoutCompiler LayoutValidator LayoutHash
+│     ├─ plan/       BfsPathfinder（P2 加 SpaceTimeAStar）
+│     ├─ traffic/    ReservationTable 准入（P2）
+│     ├─ dispatch/   Dispatcher 低电充电（P2）
+│     ├─ sim/        Simulator Scenario Rng TraceRecorder Metrics RunResult
+│     └─ report/     json 序列化（只拼字符串，无 IO）
+├─ sim/              # P1 新增：命令行入口 + YAML 解析 + 文件读写
+│  └─ src/main/java/com/wmssim/sim/
+│     ├─ Main            CLI 参数解析
+│     ├─ ScenarioLoader  YAML → Scenario
+│     └─ RunWriter       trace.jsonl / metrics.json
 ├─ app/
 │  └─ src/main/java/com/wmssim/app/
 │     ├─ api/        RunController ScenarioController MetricsController
-│     ├─ service/    RunService (异步执行 + SSE)
+│     ├─ service/    RunService（异步执行 + SSE）
 │     └─ store/      SQLite DAO + Flyway migrations
 ├─ web/
 │  └─ src/           views/Replay views/Compare views/Runs
 ├─ scenarios/        *.yaml（布局 + 车队 + 任务流 + seed）
 ├─ docs/             PLAN LESSONS spec adr
-└─ tools/            bench.sh trace-diff.sh
+└─ tools/            gen_layouts.py bench.sh trace-diff.sh
 ```
 
 ---
@@ -123,28 +129,34 @@ wms-sim/
 ## 6. 布局 DSL（YAML）
 
 ```yaml
-name: v5-double-ring
+name: L1-double-ring
 width: 20
-height: 15
+height: 12
 cells:
-  - { x: 0, y: 0, kind: ring }
-  - { x: 5, y: 3, kind: rack, block: A, code: A02-02-01 }
-  - { x: 2, y: 3, kind: dock, dir: in }
-  - { x: 4, y: 11, kind: parking }
-edges:            # 显式有向边，生成器与内核共用同一份
-  - [2, 3, 2, 2]  # dock -> wait
-  - [2, 2, 1, 2]  # wait -> ring
-docks:  [{ in: 8, out: 8 }]
-chargers: [{ x: 2, y: 12 }]
-fleet:  { count: 24, battery: 100 }
-tasks:  { generator: wave, total: 48, seed: 42 }
+  - { x: 1, y: 1, kind: ring }
+  - { x: 1, y: 0, kind: floor, bypass: true }      # 汇入环的缓冲
+  - { x: 5, y: 0, kind: dock }
+  - { x: 4, y: 0, kind: floor, waiting: true }     # 月台等待位
+  - { x: 6, y: 5, kind: rack }                     # 货架：不可行驶
+  - { x: 6, y: 6, kind: floor, dead_end: true }    # 死端：必须显式标记
+edges:                                             # 显式有向边，唯一真相
+  - [1, 1, 2, 1]
+  - [1, 1, 1, 0]
+  - [4, 0, 5, 0]
+fleet:  { count: 6, battery: 100 }
+tasks:  { generator: wave, total: 48 }
+max_tick: 5000
+seed: 42
 ```
+
+> 示例只列关键边；完整场景见 P1 生成的 `scenarios/L1.yaml`。
 
 约束：
 
 - `edges` 是**唯一真相**；内核只按 `edges` 判可达，不再有第二套方向规则；
 - 校验器跑 A1–A6（见 `spec.md` §4），不过不让保存；
-- 布局 hash 进 `layout_version`，trace 里带 hash，回放可复现。
+- 三个显式字段：`dead_end`（终端）、`bypass`（允许单出度的通行/缓冲格）、`waiting`（月台等待位）；A2 只对普通 floor 格要求出度 ≥2；
+- 布局 hash = 规范化图（不是原始 YAML 文本）的 SHA-256，进 `layout_version` 与 trace。
 
 ---
 
@@ -152,7 +164,8 @@ tasks:  { generator: wave, total: 48, seed: 42 }
 
 | 指标 | 定义 | 备注 |
 |---|---|---|
-| makespan | 最后一单 `done_tick` − 第一单 `created_tick` | 不用墙钟 |
+| makespan | 最后一个任务 `drop_tick` − 第一个任务 `created_tick` | 卸货完成即止，不含回程（回程见 `makespan_return`） |
+| makespan_return | 最后一个任务 `done_tick` − 第一个任务 `created_tick` | 含回程，副指标 |
 | throughput | `done / makespan` | 单/秒 |
 | avg_wait | `mean(start_tick − created_tick)` | 仅已完成任务 |
 | p95_wait | 等待时间 95 分位 | 抗长尾 |
@@ -176,6 +189,11 @@ tasks:  { generator: wave, total: 48, seed: 42 }
 
 - 产出：YAML→图、A1–A6 校验、固定步长 tick、trace（事件 + 哈希）、CLI `sim`。
 - 验收：同 seed 两次 trace 哈希一致；1000 个随机布局 0 崩溃；空场景 1000 tick < 1s。
+- **P1 已完成（2026-12-03）**：新增 `sim` 模块（YAML/CLI），L1/L2/L3 分别
+  48/96/144 单全部完成，`deadlock_count=0`，ticks 754/1422/2105；同 seed 哈希一致；
+  kernel 单测 22 个全过（含 A1–A6 正反例、确定性、移动不变量、fuzz）。
+  实现口径：在途窗口 ≤ fleet（完成一个补一个）、空闲车回停车位、P1 不扣电，
+  详见 `spec.md` §3/§5/§7。
 
 ### M2 规划器（4 人日）
 
