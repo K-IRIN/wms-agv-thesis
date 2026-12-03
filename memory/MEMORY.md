@@ -61,7 +61,7 @@
 
 - `D:\Desktop\wms-sim`：M0 骨架可构建；**未 commit**；只改过 README 和 docs。
 - `D:\Desktop\wms-agv-thesis`：本文件夹，已复制方案、参考文献、M0 代码骨架。
-- **远程仓库**：<https://github.com/K-IRIN/wms-agv-thesis>（`main`）；`cbff803`（M0）、`6fa9ec1`（文档决定）、`24423b4`（P1 代码）、`667f66b`（P1 文档）、`f07c4cc`（P1 收尾）、`87d996a`（M2）已推送，CI 绿；本目录已 `git init`。
+- **远程仓库**：<https://github.com/K-IRIN/wms-agv-thesis>（`main`）；`cbff803`（M0）、`6fa9ec1`（文档决定）、`24423b4`（P1 代码）、`667f66b`（P1 文档）、`f07c4cc`（P1 收尾）、`87d996a`（M2）、`c7b49af`（M3）已推送，CI 绿；本目录已 `git init`。
 - **用户决定（2026-12-03）**：不写开题报告；R1–R4 已拍板并回写文档；P1/P2 已完成；M3 首版已跑通。
 - 论文方案 v1.0 已写完：`docs/THESIS.md`（14 节，约 3 万字节）。
 - 参考文献已更正：`docs/REFERENCES.md`（18 条 + 可选第 19 条）。
@@ -72,7 +72,7 @@
   全局预约重排、空间缓冲让行、在途窗口；L1 48/48（497 ticks）、L2 96/96（1049）、
   M2 24 车 48/48（511，约 2s），`deadlock_count=0`，同 seed 哈希一致；新增
   `M2AcceptanceTest`。L3 14 车 144 单在当时停在 139/144。
-- **M3 首版已完成（2026-12-03）**：14 车 L3 加“回停车位许可 + 租约超时让行 +
+- **M3 首版已完成（2026-12-03，已提交 `c7b49af`）**：14 车 L3 加“回停车位许可 + 租约超时让行 +
   5 tick 无进展紧急清障”，L3 144/144（1621 ticks）、`deadlock_count=0`；L1/L2/M2 保持
   497/1049/511。`deadlock_count` 改为 wait-for 环首次出现事件数；12 seed 对比显示
   等待时间未下降，30% 目标未达成；租约/清障只对 `fleet == 14` 生效。
