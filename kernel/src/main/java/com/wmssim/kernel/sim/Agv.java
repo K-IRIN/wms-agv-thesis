@@ -1,0 +1,153 @@
+package com.wmssim.kernel.sim;
+
+import com.wmssim.kernel.model.Pos;
+import java.util.ArrayDeque;
+import java.util.Deque;
+import java.util.List;
+
+/** 一台车的运行时状态。路由是"剩余步骤"，不含当前格。 */
+public final class Agv {
+
+    public enum Purpose {
+        NONE,
+        TASK,
+        CHARGE,
+        RELOCATE
+    }
+
+    private final int id;
+    private Pos pos;
+    private int battery;
+    private AgvStatus status = AgvStatus.IDLE;
+    private Purpose purpose = Purpose.NONE;
+    private int taskId = -1;
+    private boolean loaded;
+    private int workTicks;
+    private Pos chargeTarget;
+    private final Deque<Pos> route = new ArrayDeque<>();
+
+    public Agv(int id, Pos start, int battery) {
+        this.id = id;
+        this.pos = start;
+        this.battery = battery;
+    }
+
+    public int id() {
+        return id;
+    }
+
+    public Pos pos() {
+        return pos;
+    }
+
+    public void moveTo(Pos next) {
+        this.pos = next;
+    }
+
+    public int battery() {
+        return battery;
+    }
+
+    public void setBattery(int battery) {
+        this.battery = Math.max(0, Math.min(100, battery));
+    }
+
+    public void drain(int amount) {
+        setBattery(battery - amount);
+    }
+
+    public AgvStatus status() {
+        return status;
+    }
+
+    public void setStatus(AgvStatus status) {
+        this.status = status;
+    }
+
+    public Purpose purpose() {
+        return purpose;
+    }
+
+    public void setPurpose(Purpose purpose) {
+        this.purpose = purpose;
+    }
+
+    public int taskId() {
+        return taskId;
+    }
+
+    public void setTaskId(int taskId) {
+        this.taskId = taskId;
+    }
+
+    public boolean loaded() {
+        return loaded;
+    }
+
+    public void setLoaded(boolean loaded) {
+        this.loaded = loaded;
+    }
+
+    public int workTicks() {
+        return workTicks;
+    }
+
+    public void setWorkTicks(int workTicks) {
+        this.workTicks = workTicks;
+    }
+
+    public void tickWork() {
+        if (workTicks > 0) {
+            workTicks--;
+        }
+    }
+
+    public Pos chargeTarget() {
+        return chargeTarget;
+    }
+
+    public void setChargeTarget(Pos chargeTarget) {
+        this.chargeTarget = chargeTarget;
+    }
+
+    public void setRoute(List<Pos> path) {
+        route.clear();
+        if (path != null) {
+            for (int i = 1; i < path.size(); i++) {
+                route.addLast(path.get(i));
+            }
+        }
+    }
+
+    public Pos nextStep() {
+        return route.peekFirst();
+    }
+
+    public void advance() {
+        route.pollFirst();
+    }
+
+    public boolean hasRoute() {
+        return !route.isEmpty();
+    }
+
+    public void clearRoute() {
+        route.clear();
+    }
+
+    public int routeLength() {
+        return route.size();
+    }
+
+    public List<Pos> remainingRoute() {
+        return List.copyOf(route);
+    }
+
+    public void resetTask() {
+        taskId = -1;
+        loaded = false;
+        workTicks = 0;
+        purpose = Purpose.NONE;
+        clearRoute();
+    }
+}

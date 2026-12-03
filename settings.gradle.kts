@@ -1,3 +1,3 @@
 rootProject.name = "wms-sim"
 
-include("kernel", "app")
+include("kernel", "app", "sim")

@@ -1,0 +1,304 @@
+name: L1
+width: 20
+height: 12
+fleet:  { count: 6, battery: 100 }
+tasks:  { generator: wave, total: 48 }
+max_tick: 30000
+seed: 42
+cells:
+  - { x: 1, y: 1, kind: ring }
+  - { x: 2, y: 1, kind: ring }
+  - { x: 3, y: 1, kind: ring }
+  - { x: 4, y: 1, kind: ring }
+  - { x: 5, y: 1, kind: ring }
+  - { x: 6, y: 1, kind: ring }
+  - { x: 7, y: 1, kind: ring }
+  - { x: 8, y: 1, kind: ring }
+  - { x: 9, y: 1, kind: ring }
+  - { x: 10, y: 1, kind: ring }
+  - { x: 11, y: 1, kind: ring }
+  - { x: 12, y: 1, kind: ring }
+  - { x: 13, y: 1, kind: ring }
+  - { x: 14, y: 1, kind: ring }
+  - { x: 15, y: 1, kind: ring }
+  - { x: 16, y: 1, kind: ring }
+  - { x: 17, y: 1, kind: ring }
+  - { x: 18, y: 1, kind: ring }
+  - { x: 18, y: 2, kind: ring }
+  - { x: 18, y: 3, kind: ring }
+  - { x: 18, y: 4, kind: ring }
+  - { x: 18, y: 5, kind: ring }
+  - { x: 18, y: 6, kind: ring }
+  - { x: 18, y: 7, kind: ring }
+  - { x: 18, y: 8, kind: ring }
+  - { x: 18, y: 9, kind: ring }
+  - { x: 18, y: 10, kind: ring }
+  - { x: 17, y: 10, kind: ring }
+  - { x: 16, y: 10, kind: ring }
+  - { x: 15, y: 10, kind: ring }
+  - { x: 14, y: 10, kind: ring }
+  - { x: 13, y: 10, kind: ring }
+  - { x: 12, y: 10, kind: ring }
+  - { x: 11, y: 10, kind: ring }
+  - { x: 10, y: 10, kind: ring }
+  - { x: 9, y: 10, kind: ring }
+  - { x: 8, y: 10, kind: ring }
+  - { x: 7, y: 10, kind: ring }
+  - { x: 6, y: 10, kind: ring }
+  - { x: 5, y: 10, kind: ring }
+  - { x: 4, y: 10, kind: ring }
+  - { x: 3, y: 10, kind: ring }
+  - { x: 2, y: 10, kind: ring }
+  - { x: 1, y: 10, kind: ring }
+  - { x: 1, y: 9, kind: ring }
+  - { x: 1, y: 8, kind: ring }
+  - { x: 1, y: 7, kind: ring }
+  - { x: 1, y: 6, kind: ring }
+  - { x: 1, y: 5, kind: ring }
+  - { x: 1, y: 4, kind: ring }
+  - { x: 1, y: 3, kind: ring }
+  - { x: 1, y: 2, kind: ring }
+  - { x: 4, y: 4, kind: ring }
+  - { x: 5, y: 4, kind: ring }
+  - { x: 6, y: 4, kind: ring }
+  - { x: 7, y: 4, kind: ring }
+  - { x: 8, y: 4, kind: ring }
+  - { x: 9, y: 4, kind: ring }
+  - { x: 10, y: 4, kind: ring }
+  - { x: 11, y: 4, kind: ring }
+  - { x: 12, y: 4, kind: ring }
+  - { x: 13, y: 4, kind: ring }
+  - { x: 14, y: 4, kind: ring }
+  - { x: 15, y: 4, kind: ring }
+  - { x: 15, y: 5, kind: ring }
+  - { x: 15, y: 6, kind: ring }
+  - { x: 15, y: 7, kind: ring }
+  - { x: 14, y: 7, kind: ring }
+  - { x: 13, y: 7, kind: ring }
+  - { x: 12, y: 7, kind: ring }
+  - { x: 11, y: 7, kind: ring }
+  - { x: 10, y: 7, kind: ring }
+  - { x: 9, y: 7, kind: ring }
+  - { x: 8, y: 7, kind: ring }
+  - { x: 7, y: 7, kind: ring }
+  - { x: 6, y: 7, kind: ring }
+  - { x: 5, y: 7, kind: ring }
+  - { x: 4, y: 7, kind: ring }
+  - { x: 4, y: 6, kind: ring }
+  - { x: 4, y: 5, kind: ring }
+  - { x: 5, y: 5, kind: rack }
+  - { x: 6, y: 5, kind: rack }
+  - { x: 7, y: 5, kind: rack }
+  - { x: 8, y: 5, kind: rack }
+  - { x: 9, y: 5, kind: rack }
+  - { x: 10, y: 5, kind: rack }
+  - { x: 11, y: 5, kind: rack }
+  - { x: 12, y: 5, kind: rack }
+  - { x: 13, y: 5, kind: rack }
+  - { x: 14, y: 5, kind: rack }
+  - { x: 5, y: 6, kind: rack }
+  - { x: 6, y: 6, kind: rack }
+  - { x: 7, y: 6, kind: rack }
+  - { x: 8, y: 6, kind: rack }
+  - { x: 9, y: 6, kind: rack }
+  - { x: 10, y: 6, kind: rack }
+  - { x: 11, y: 6, kind: rack }
+  - { x: 12, y: 6, kind: rack }
+  - { x: 13, y: 6, kind: rack }
+  - { x: 14, y: 6, kind: rack }
+  - { x: 5, y: 2, kind: floor, bypass: true }
+  - { x: 5, y: 3, kind: floor, bypass: true }
+  - { x: 10, y: 2, kind: floor, bypass: true }
+  - { x: 10, y: 3, kind: floor, bypass: true }
+  - { x: 15, y: 2, kind: floor, bypass: true }
+  - { x: 15, y: 3, kind: floor, bypass: true }
+  - { x: 16, y: 6, kind: floor, bypass: true }
+  - { x: 17, y: 6, kind: floor, bypass: true }
+  - { x: 3, y: 5, kind: floor, bypass: true }
+  - { x: 2, y: 5, kind: floor, bypass: true }
+  - { x: 10, y: 9, kind: floor, bypass: true }
+  - { x: 10, y: 8, kind: floor, bypass: true }
+  - { x: 11, y: 8, kind: floor, bypass: true }
+  - { x: 11, y: 9, kind: floor, bypass: true }
+  - { x: 1, y: 0, kind: floor, bypass: true }
+  - { x: 2, y: 0, kind: floor, bypass: true }
+  - { x: 3, y: 0, kind: floor, bypass: true }
+  - { x: 4, y: 0, kind: floor, bypass: true, waiting: true }
+  - { x: 5, y: 0, kind: dock }
+  - { x: 6, y: 0, kind: floor, bypass: true }
+  - { x: 7, y: 0, kind: floor, bypass: true }
+  - { x: 8, y: 0, kind: floor, bypass: true }
+  - { x: 9, y: 0, kind: floor, bypass: true }
+  - { x: 10, y: 0, kind: floor, bypass: true }
+  - { x: 11, y: 0, kind: floor, bypass: true }
+  - { x: 12, y: 0, kind: floor, bypass: true }
+  - { x: 13, y: 0, kind: floor, bypass: true }
+  - { x: 14, y: 0, kind: floor, bypass: true, waiting: true }
+  - { x: 15, y: 0, kind: dock }
+  - { x: 16, y: 0, kind: floor, bypass: true }
+  - { x: 17, y: 0, kind: floor, bypass: true }
+  - { x: 18, y: 0, kind: floor, bypass: true }
+  - { x: 1, y: 11, kind: floor, bypass: true }
+  - { x: 2, y: 11, kind: floor, bypass: true }
+  - { x: 3, y: 11, kind: floor, bypass: true }
+  - { x: 4, y: 11, kind: floor, bypass: true }
+  - { x: 5, y: 11, kind: floor, bypass: true }
+  - { x: 6, y: 11, kind: floor, bypass: true }
+  - { x: 7, y: 11, kind: floor, bypass: true }
+  - { x: 8, y: 11, kind: parking }
+  - { x: 9, y: 11, kind: parking }
+  - { x: 10, y: 11, kind: parking }
+  - { x: 11, y: 11, kind: parking }
+  - { x: 12, y: 11, kind: parking }
+  - { x: 13, y: 11, kind: parking }
+  - { x: 14, y: 11, kind: floor, bypass: true }
+  - { x: 15, y: 11, kind: floor, bypass: true }
+  - { x: 16, y: 11, kind: charger, bypass: true }
+  - { x: 17, y: 11, kind: charger, bypass: true }
+  - { x: 18, y: 11, kind: floor, bypass: true }
+edges:
+  - [1, 1, 2, 1]
+  - [2, 1, 3, 1]
+  - [3, 1, 4, 1]
+  - [4, 1, 5, 1]
+  - [5, 1, 6, 1]
+  - [6, 1, 7, 1]
+  - [7, 1, 8, 1]
+  - [8, 1, 9, 1]
+  - [9, 1, 10, 1]
+  - [10, 1, 11, 1]
+  - [11, 1, 12, 1]
+  - [12, 1, 13, 1]
+  - [13, 1, 14, 1]
+  - [14, 1, 15, 1]
+  - [15, 1, 16, 1]
+  - [16, 1, 17, 1]
+  - [17, 1, 18, 1]
+  - [18, 1, 18, 2]
+  - [18, 2, 18, 3]
+  - [18, 3, 18, 4]
+  - [18, 4, 18, 5]
+  - [18, 5, 18, 6]
+  - [18, 6, 18, 7]
+  - [18, 7, 18, 8]
+  - [18, 8, 18, 9]
+  - [18, 9, 18, 10]
+  - [18, 10, 17, 10]
+  - [17, 10, 16, 10]
+  - [16, 10, 15, 10]
+  - [15, 10, 14, 10]
+  - [14, 10, 13, 10]
+  - [13, 10, 12, 10]
+  - [12, 10, 11, 10]
+  - [11, 10, 10, 10]
+  - [10, 10, 9, 10]
+  - [9, 10, 8, 10]
+  - [8, 10, 7, 10]
+  - [7, 10, 6, 10]
+  - [6, 10, 5, 10]
+  - [5, 10, 4, 10]
+  - [4, 10, 3, 10]
+  - [3, 10, 2, 10]
+  - [2, 10, 1, 10]
+  - [1, 10, 1, 9]
+  - [1, 9, 1, 8]
+  - [1, 8, 1, 7]
+  - [1, 7, 1, 6]
+  - [1, 6, 1, 5]
+  - [1, 5, 1, 4]
+  - [1, 4, 1, 3]
+  - [1, 3, 1, 2]
+  - [1, 2, 1, 1]
+  - [4, 4, 5, 4]
+  - [5, 4, 6, 4]
+  - [6, 4, 7, 4]
+  - [7, 4, 8, 4]
+  - [8, 4, 9, 4]
+  - [9, 4, 10, 4]
+  - [10, 4, 11, 4]
+  - [11, 4, 12, 4]
+  - [12, 4, 13, 4]
+  - [13, 4, 14, 4]
+  - [14, 4, 15, 4]
+  - [15, 4, 15, 5]
+  - [15, 5, 15, 6]
+  - [15, 6, 15, 7]
+  - [15, 7, 14, 7]
+  - [14, 7, 13, 7]
+  - [13, 7, 12, 7]
+  - [12, 7, 11, 7]
+  - [11, 7, 10, 7]
+  - [10, 7, 9, 7]
+  - [9, 7, 8, 7]
+  - [8, 7, 7, 7]
+  - [7, 7, 6, 7]
+  - [6, 7, 5, 7]
+  - [5, 7, 4, 7]
+  - [4, 7, 4, 6]
+  - [4, 6, 4, 5]
+  - [4, 5, 4, 4]
+  - [5, 1, 5, 2]
+  - [5, 2, 5, 3]
+  - [5, 3, 5, 4]
+  - [10, 1, 10, 2]
+  - [10, 2, 10, 3]
+  - [10, 3, 10, 4]
+  - [15, 1, 15, 2]
+  - [15, 2, 15, 3]
+  - [15, 3, 15, 4]
+  - [15, 6, 16, 6]
+  - [16, 6, 17, 6]
+  - [17, 6, 18, 6]
+  - [4, 5, 3, 5]
+  - [3, 5, 2, 5]
+  - [2, 5, 1, 5]
+  - [10, 10, 10, 9]
+  - [10, 9, 10, 8]
+  - [10, 8, 10, 7]
+  - [11, 7, 11, 8]
+  - [11, 8, 11, 9]
+  - [11, 9, 11, 10]
+  - [1, 1, 1, 0]
+  - [1, 0, 2, 0]
+  - [2, 0, 3, 0]
+  - [3, 0, 4, 0]
+  - [4, 0, 5, 0]
+  - [5, 0, 6, 0]
+  - [6, 0, 7, 0]
+  - [7, 0, 8, 0]
+  - [8, 0, 9, 0]
+  - [9, 0, 10, 0]
+  - [10, 0, 11, 0]
+  - [11, 0, 12, 0]
+  - [12, 0, 13, 0]
+  - [13, 0, 14, 0]
+  - [14, 0, 15, 0]
+  - [15, 0, 16, 0]
+  - [16, 0, 17, 0]
+  - [17, 0, 18, 0]
+  - [18, 0, 18, 1]
+  - [5, 0, 5, 1]
+  - [15, 0, 15, 1]
+  - [18, 10, 18, 11]
+  - [18, 11, 17, 11]
+  - [17, 11, 16, 11]
+  - [16, 11, 15, 11]
+  - [15, 11, 14, 11]
+  - [14, 11, 13, 11]
+  - [13, 11, 12, 11]
+  - [12, 11, 11, 11]
+  - [11, 11, 10, 11]
+  - [10, 11, 9, 11]
+  - [9, 11, 8, 11]
+  - [8, 11, 7, 11]
+  - [7, 11, 6, 11]
+  - [6, 11, 5, 11]
+  - [5, 11, 4, 11]
+  - [4, 11, 3, 11]
+  - [3, 11, 2, 11]
+  - [2, 11, 1, 11]
+  - [1, 11, 1, 10]
+  - [17, 10, 17, 11]
+  - [17, 11, 17, 10]
+  - [16, 10, 16, 11]
+  - [16, 11, 16, 10]

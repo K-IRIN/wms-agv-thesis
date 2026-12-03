@@ -28,6 +28,9 @@ jobs:
       - name: Build & test
         run: ./gradlew build --no-daemon
 
+      - name: Sim smoke (L1 must complete with deadlock_count=0)
+        run: ./gradlew :sim:run --args="--preset L1 --seed 42 --out runs/ci-L1" --no-daemon
+
       - name: Smoke start
         run: |
           ./gradlew :app:installDist --no-daemon
